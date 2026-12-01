@@ -16,35 +16,40 @@ const quickLinks = [
     icon: "🍽️",
     title: "Meal Count",
     desc: "Track daily meals",
-    color: "from-emerald-50 to-white border-emerald-200",
+    color: "from-emerald-50/90 via-green-50/40 to-white border-emerald-200/80",
+    iconBg: "from-emerald-500 to-teal-500 shadow-emerald-500/25",
   },
   {
     href: "/bajar",
     icon: "🛒",
     title: "Bajar List",
     desc: "Market expenses",
-    color: "from-green-50 to-white border-green-200",
+    color: "from-sky-50/90 via-cyan-50/40 to-white border-sky-200/80",
+    iconBg: "from-sky-500 to-cyan-500 shadow-sky-500/25",
   },
   {
     href: "/summary",
     icon: "📊",
     title: "Summary",
     desc: "Meal rate & costs",
-    color: "from-teal-50 to-white border-teal-200",
+    color: "from-violet-50/90 via-purple-50/40 to-white border-violet-200/80",
+    iconBg: "from-violet-500 to-purple-600 shadow-violet-500/25",
   },
   {
     href: "/flat-expenses",
     icon: "🏢",
     title: "Flat Expenses",
     desc: "Rent, bills & utilities",
-    color: "from-lime-50 to-white border-lime-200",
+    color: "from-amber-50/90 via-orange-50/40 to-white border-amber-200/80",
+    iconBg: "from-amber-500 to-orange-500 shadow-amber-500/25",
   },
   {
     href: "/admin",
     icon: "⚙️",
     title: "Admin Panel",
     desc: "Manage & assign roles",
-    color: "from-slate-50 to-white border-emerald-200",
+    color: "from-teal-50/90 via-emerald-50/40 to-white border-teal-200/80",
+    iconBg: "from-teal-600 to-emerald-600 shadow-teal-500/25",
     adminLink: true,
   },
 ];
@@ -173,7 +178,7 @@ export default function Dashboard() {
           {!isCurrentMonth && (
             <button
               onClick={resetToCurrentMonth}
-              className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-xs text-[11px] h-8 px-2.5 w-full sm:w-auto rounded-xl"
+              className="btn btn-app-primary btn-xs text-[11px] h-8 px-2.5 w-full sm:w-auto rounded-xl"
             >
               Current Month
             </button>
@@ -202,7 +207,7 @@ export default function Dashboard() {
           label="Total Cost"
           value={formatCurrency(summary?.totalCost || 0)}
           sub="Bajar expenses"
-          color="pink"
+          color="amber"
         />
         <StatsCard
           icon="📈"
@@ -229,7 +234,7 @@ export default function Dashboard() {
                   setShowAddMember(true);
                 }
               }}
-              className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-xs gap-1 font-semibold rounded-lg"
+              className="btn btn-app-primary btn-xs gap-1 font-semibold rounded-lg"
             >
               <span>+</span> Add
             </button>
@@ -274,9 +279,11 @@ export default function Dashboard() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`glass-card p-3.5 sm:p-4 bg-gradient-to-br ${link.color} border group block transition-all hover:scale-[1.02]`}
+                className={`glass-card p-3.5 sm:p-4 bg-gradient-to-br ${link.color} border group block transition-all hover:scale-[1.02] active:scale-[0.98]`}
               >
-                <span className="text-xl sm:text-2xl mb-1.5 sm:mb-2 block group-hover:scale-110 transition-transform duration-200">
+                <span
+                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br ${link.iconBg} shadow-md flex items-center justify-center text-lg sm:text-xl text-white mb-2.5 group-hover:scale-110 transition-transform duration-200`}
+                >
                   {link.icon}
                 </span>
                 <h3 className="font-bold text-slate-900 text-xs sm:text-sm mb-0.5">
@@ -307,7 +314,7 @@ export default function Dashboard() {
               <span className="text-base sm:text-lg font-extrabold text-emerald-700">
                 {formatCurrency(totalFlatBills)}
               </span>
-              <Link href="/flat-expenses" className="btn btn-xs bg-emerald-600 hover:bg-emerald-700 text-white border-0 rounded-lg">
+              <Link href="/flat-expenses" className="btn btn-xs btn-app-primary rounded-lg">
                 Manage →
               </Link>
             </div>
@@ -444,7 +451,7 @@ export default function Dashboard() {
                     onClick={() => setSelectedMonth(item.month)}
                     className={`btn btn-xs w-full rounded-xl ${
                       isSelected
-                        ? "bg-emerald-600 hover:bg-emerald-700 text-white border-0"
+                        ? "btn-app-primary"
                         : "btn-ghost border border-emerald-200 text-emerald-800 hover:bg-emerald-50"
                     }`}
                   >

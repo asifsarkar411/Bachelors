@@ -41,36 +41,36 @@ export default function Navbar() {
   return (
     <>
       {/* Desktop & Mobile Top App Bar */}
-      <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-sm">
+      <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-lg border-b border-emerald-100/80 shadow-[0_2px_14px_rgba(5,150,105,0.06)]">
         <div className="max-w-[1200px] mx-auto px-3 sm:px-4">
           <div className="flex items-center justify-between h-14 sm:h-16 gap-2">
             {/* Left: App Brand */}
             <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-              <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-green-500 text-white flex items-center justify-center text-lg shadow-sm shadow-emerald-600/20 group-hover:scale-105 transition-transform">
+              <span className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-500 text-white flex items-center justify-center text-lg shadow-md shadow-emerald-500/25 group-hover:scale-105 transition-transform">
                 🍛
               </span>
               <div>
                 <span className="font-extrabold text-sm sm:text-base gradient-text tracking-tight block leading-tight">
                   Bachelor Flat
                 </span>
-                <span className="text-[10px] text-emerald-700/70 block sm:hidden font-semibold">
+                <span className="text-[10px] text-emerald-700/80 block sm:hidden font-semibold">
                   {getMonthName(selectedMonth)}
                 </span>
               </div>
             </Link>
 
             {/* Middle: Month Quick Navigator (Desktop) */}
-            <div className="hidden md:flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-50/90 border border-emerald-200">
+            <div className="hidden md:flex items-center gap-1 px-2 py-1 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50/70 border border-emerald-200/80">
               <button
                 onClick={prevMonth}
-                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white text-emerald-700 font-bold transition"
+                className="w-7 h-7 flex items-center justify-center rounded-xl hover:bg-white text-emerald-700 font-bold transition shadow-none hover:shadow-xs"
                 title="Previous Month"
               >
                 ‹
               </button>
 
               <div className="flex items-center gap-1.5 px-1.5">
-                <span className="text-xs font-bold text-emerald-800 whitespace-nowrap">
+                <span className="text-xs font-bold text-emerald-900 whitespace-nowrap">
                   📅 {getMonthName(selectedMonth)}
                 </span>
                 {!isCurrentMonth && (
@@ -90,7 +90,7 @@ export default function Navbar() {
 
               <label
                 htmlFor="desktop-month-picker"
-                className="btn btn-ghost btn-xs px-1 text-emerald-700 hover:bg-white cursor-pointer"
+                className="btn btn-ghost btn-xs px-1.5 text-emerald-700 hover:bg-white cursor-pointer rounded-xl"
                 title="Select Specific Month"
               >
                 🗓️
@@ -98,7 +98,7 @@ export default function Navbar() {
 
               <button
                 onClick={nextMonth}
-                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white text-emerald-700 font-bold transition"
+                className="w-7 h-7 flex items-center justify-center rounded-xl hover:bg-white text-emerald-700 font-bold transition shadow-none hover:shadow-xs"
                 title="Next Month"
               >
                 ›
@@ -107,7 +107,7 @@ export default function Navbar() {
               {!isCurrentMonth && (
                 <button
                   onClick={resetToCurrentMonth}
-                  className="btn btn-ghost btn-xs text-[10px] text-emerald-700 hover:bg-white px-1.5 ml-0.5 font-semibold"
+                  className="btn btn-ghost btn-xs text-[10px] text-emerald-700 hover:bg-white px-2 ml-0.5 font-bold rounded-xl"
                   title="Reset to Current Month"
                 >
                   Today
@@ -116,17 +116,17 @@ export default function Navbar() {
             </div>
 
             {/* Desktop Navigation Links */}
-            <div className="hidden xl:flex items-center gap-1">
+            <div className="hidden xl:flex items-center gap-1 bg-emerald-50/60 p-1 rounded-2xl border border-emerald-100">
               {visibleNavLinks.map((link) => {
                 const isActive = pathname === link.href;
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 ${
                       isActive
-                        ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/20"
-                        : "text-slate-600 hover:text-emerald-700 hover:bg-emerald-50"
+                        ? "bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 text-white shadow-md shadow-emerald-500/25"
+                        : "text-slate-600 hover:text-emerald-800 hover:bg-white/90"
                     }`}
                   >
                     <span>{link.icon}</span>
@@ -141,25 +141,25 @@ export default function Navbar() {
               {isLoggedIn ? (
                 <div className="flex items-center gap-1.5 sm:gap-2">
                   {/* Role Badge */}
-                  <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs">
+                  <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/80 text-xs">
                     {isSuperAdmin ? (
-                      <span className="flex items-center gap-1 text-amber-700 font-semibold text-[11px]">
+                      <span className="flex items-center gap-1 text-amber-700 font-bold text-[11px]">
                         <span>👑</span> Super Admin
                       </span>
                     ) : user?.role === "admin" ? (
-                      <span className="flex items-center gap-1 text-emerald-700 font-semibold text-[11px]">
+                      <span className="flex items-center gap-1 text-emerald-700 font-bold text-[11px]">
                         <span>⭐</span> Admin
                       </span>
                     ) : user?.role === "sub_manager" ? (
-                      <span className="flex items-center gap-1 text-teal-700 font-semibold text-[11px]">
+                      <span className="flex items-center gap-1 text-teal-700 font-bold text-[11px]">
                         <span>⭐</span> Manager
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 text-green-700 font-semibold text-[11px]">
+                      <span className="flex items-center gap-1 text-green-700 font-bold text-[11px]">
                         <span>👤</span> Member
                       </span>
                     )}
-                    <span className="text-emerald-800/70 text-[11px] font-mono border-l border-emerald-200 pl-1.5">
+                    <span className="text-emerald-800/75 text-[11px] font-mono border-l border-emerald-200 pl-1.5">
                       @{user?.username}
                     </span>
                   </div>
@@ -167,7 +167,7 @@ export default function Navbar() {
                   {/* Logout Button */}
                   <button
                     onClick={logout}
-                    className="btn btn-ghost btn-xs sm:btn-sm text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 px-2 sm:px-2.5 rounded-xl"
+                    className="btn btn-ghost btn-xs sm:btn-sm text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 px-2.5 rounded-xl"
                     title="Logout"
                   >
                     <span className="hidden sm:inline">Sign Out</span>
@@ -186,7 +186,7 @@ export default function Navbar() {
 
                   <button
                     onClick={() => openLoginModal("signup")}
-                    className="btn btn-xs sm:btn-sm text-xs font-semibold px-2.5 sm:px-3 bg-emerald-600 hover:bg-emerald-700 text-white border-0 rounded-xl shadow-sm shadow-emerald-600/20 flex items-center gap-1"
+                    className="btn btn-app-primary btn-xs sm:btn-sm text-xs font-semibold px-3 rounded-xl flex items-center gap-1"
                   >
                     <span>✍️</span>
                     <span className="hidden sm:inline">Join Flat</span>
@@ -233,17 +233,17 @@ export default function Navbar() {
         <div className="relative w-80 max-w-[85vw] bg-white h-full overflow-y-auto animate-slide-in-left shadow-2xl border-r border-emerald-100 flex flex-col justify-between">
           <div>
             {/* Drawer Header */}
-            <div className="p-4 border-b border-emerald-100 bg-emerald-50/70">
+            <div className="p-4 border-b border-emerald-100 bg-gradient-to-br from-emerald-50 via-teal-50/50 to-white">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg">
+                  <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center text-lg shadow-md shadow-emerald-500/20">
                     🍛
                   </span>
                   <div>
                     <span className="font-extrabold text-base gradient-text">
                       Bachelor Flat
                     </span>
-                    <p className="text-[10px] text-emerald-700/70 font-medium">
+                    <p className="text-[10px] text-emerald-700/75 font-semibold">
                       Meal Management App
                     </p>
                   </div>
@@ -258,15 +258,15 @@ export default function Navbar() {
               </div>
 
               {/* Mobile Month Switcher */}
-              <div className="mt-3 p-2.5 rounded-xl bg-white border border-emerald-200">
+              <div className="mt-3 p-2.5 rounded-2xl bg-white border border-emerald-200/80 shadow-xs">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-semibold text-emerald-800 flex items-center gap-1">
+                  <span className="text-[11px] font-bold text-emerald-800 flex items-center gap-1">
                     <span>📅</span> Active Month:
                   </span>
                   {!isCurrentMonth && (
                     <button
                       onClick={resetToCurrentMonth}
-                      className="text-[10px] text-emerald-600 font-semibold hover:underline"
+                      className="text-[10px] text-emerald-600 font-bold hover:underline"
                     >
                       Current Month
                     </button>
@@ -283,7 +283,7 @@ export default function Navbar() {
                     type="month"
                     value={selectedMonth}
                     onChange={(e) => setSelectedMonth(e.target.value)}
-                    className="input input-bordered input-xs flex-1 bg-emerald-50/50 border-emerald-200 text-xs text-center font-bold text-emerald-800"
+                    className="input input-bordered input-xs flex-1 bg-emerald-50/50 border-emerald-200 text-xs text-center font-bold text-emerald-900 rounded-xl"
                   />
                   <button
                     onClick={nextMonth}
@@ -295,7 +295,7 @@ export default function Navbar() {
               </div>
 
               {/* Mobile Auth Status Banner */}
-              <div className="mt-3 p-2.5 rounded-xl bg-white border border-emerald-200">
+              <div className="mt-3 p-2.5 rounded-2xl bg-white border border-emerald-200/80 shadow-xs">
                 {isLoggedIn ? (
                   <div className="flex items-center justify-between">
                     <div className="min-w-0 pr-2">
@@ -319,7 +319,7 @@ export default function Navbar() {
                         closeDrawer();
                         logout();
                       }}
-                      className="btn btn-ghost btn-xs text-rose-600 hover:bg-rose-50 border border-rose-200"
+                      className="btn btn-ghost btn-xs text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-xl"
                     >
                       Logout
                     </button>
@@ -340,7 +340,7 @@ export default function Navbar() {
                           closeDrawer();
                           openLoginModal("signin");
                         }}
-                        className="btn btn-ghost btn-xs flex-1 border border-emerald-200 text-emerald-800"
+                        className="btn btn-ghost btn-xs flex-1 border border-emerald-200 text-emerald-800 rounded-xl"
                       >
                         🔐 Sign In
                       </button>
@@ -349,7 +349,7 @@ export default function Navbar() {
                           closeDrawer();
                           openLoginModal("signup");
                         }}
-                        className="btn btn-xs flex-1 bg-emerald-600 hover:bg-emerald-700 text-white border-0"
+                        className="btn btn-app-primary btn-xs flex-1 rounded-xl"
                       >
                         ✍️ Join Flat
                       </button>
@@ -360,7 +360,7 @@ export default function Navbar() {
             </div>
 
             {/* Navigation Links */}
-            <div className="p-3 flex flex-col gap-1">
+            <div className="p-3 flex flex-col gap-1.5">
               {visibleNavLinks.map((link) => {
                 const isActive = pathname === link.href;
                 return (
@@ -368,10 +368,10 @@ export default function Navbar() {
                     key={link.href}
                     href={link.href}
                     onClick={closeDrawer}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                    className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
                       isActive
-                        ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/20"
-                        : "text-slate-700 hover:text-emerald-700 hover:bg-emerald-50"
+                        ? "bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 text-white shadow-md shadow-emerald-500/25"
+                        : "text-slate-700 hover:text-emerald-800 hover:bg-emerald-50"
                     }`}
                   >
                     <span className="text-lg">{link.icon}</span>
@@ -393,10 +393,10 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Native-Style Mobile Bottom Navigation Bar */}
+      {/* Floating Native-Style Mobile Bottom Tab Bar */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur-md border-t border-emerald-100 px-1.5 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(16,185,129,0.08)]"
+        className="fixed bottom-2.5 inset-x-2.5 z-40 md:hidden bg-white/95 backdrop-blur-xl border border-emerald-100 rounded-2xl px-1.5 py-1.5 flex items-center justify-around shadow-[0_8px_30px_rgba(5,150,105,0.14)]"
       >
         {visibleNavLinks.slice(0, 5).map((link) => {
           const isActive = pathname === link.href;
@@ -404,9 +404,9 @@ export default function Navbar() {
             <Link
               key={link.href}
               href={link.href}
-              className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-2xl text-[10px] font-medium transition-all ${
+              className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-semibold transition-all duration-200 ${
                 isActive
-                  ? "text-emerald-700 bg-emerald-50 font-bold shadow-xs"
+                  ? "text-white bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 shadow-sm shadow-emerald-500/30"
                   : "text-slate-500 hover:text-emerald-700"
               }`}
             >

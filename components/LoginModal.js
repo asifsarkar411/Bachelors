@@ -309,7 +309,7 @@ export default function LoginModal() {
               <button
                 type="submit"
                 disabled={signInLoading}
-                className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 w-full shadow-md shadow-emerald-600/20 text-xs sm:text-sm font-semibold mt-3 rounded-xl"
+                className="btn btn-app-primary w-full shadow-md shadow-emerald-600/20 text-xs sm:text-sm font-semibold mt-3 rounded-xl"
               >
                 {signInLoading ? (
                   <span className="loading loading-spinner loading-sm" />
@@ -361,7 +361,7 @@ export default function LoginModal() {
                 <button
                   type="button"
                   onClick={() => switchTab("signin")}
-                  className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white border-0 w-full text-xs font-semibold rounded-xl"
+                  className="btn btn-sm btn-app-primary w-full text-xs font-semibold rounded-xl"
                 >
                   Back to Sign In
                 </button>
@@ -477,7 +477,7 @@ export default function LoginModal() {
                     <button
                       type="submit"
                       disabled={signUpLoading}
-                      className="btn w-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 text-xs sm:text-sm font-semibold border-0 rounded-xl"
+                      className="btn w-full btn-app-primary shadow-md shadow-emerald-600/20 text-xs sm:text-sm font-semibold border-0 rounded-xl"
                     >
                       {signUpLoading ? (
                         <span className="loading loading-spinner loading-sm" />
@@ -569,7 +569,7 @@ export default function LoginModal() {
                     setSignInUser(resetUser);
                     switchTab("signin");
                   }}
-                  className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white border-0 w-full text-xs font-semibold rounded-xl"
+                  className="btn btn-sm btn-app-primary w-full text-xs font-semibold rounded-xl"
                 >
                   Go to Sign In
                 </button>
@@ -664,7 +664,7 @@ export default function LoginModal() {
                 <button
                   type="submit"
                   disabled={resetLoading}
-                  className="btn w-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 text-xs sm:text-sm font-semibold border-0 mt-2 rounded-xl"
+                  className="btn w-full btn-app-primary shadow-md shadow-emerald-600/20 text-xs sm:text-sm font-semibold border-0 mt-2 rounded-xl"
                 >
                   {resetLoading ? (
                     <span className="loading loading-spinner loading-sm" />

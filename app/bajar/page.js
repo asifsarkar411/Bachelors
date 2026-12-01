@@ -265,7 +265,7 @@ export default function BajarPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm w-full text-xs sm:text-sm font-semibold shadow-sm shadow-emerald-600/20 rounded-xl"
+                className="btn btn-app-primary btn-sm w-full text-xs sm:text-sm font-semibold shadow-sm shadow-emerald-600/20 rounded-xl"
               >
                 {submitting ? (
                   <span className="loading loading-spinner loading-xs" />
@@ -302,7 +302,7 @@ export default function BajarPage() {
               </button>
               <button
                 onClick={() => openLoginModal("signup")}
-                className="btn bg-emerald-600 hover:bg-emerald-700 text-white btn-sm text-xs font-semibold border-0 shadow-sm shadow-emerald-600/20 rounded-xl"
+                className="btn btn-app-primary btn-sm text-xs font-semibold border-0 shadow-sm shadow-emerald-600/20 rounded-xl"
               >
                 ✍️ Join Flat
               </button>

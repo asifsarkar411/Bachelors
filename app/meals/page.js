@@ -303,7 +303,7 @@ export default function MealsPage() {
             <button
               onClick={saveMeals}
               disabled={saving}
-              className={`btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm gap-1.5 shadow-sm shadow-emerald-600/20 text-xs sm:text-sm flex-1 sm:flex-none font-semibold rounded-xl ${
+              className={`btn btn-app-primary btn-sm gap-1.5 shadow-sm shadow-emerald-600/20 text-xs sm:text-sm flex-1 sm:flex-none font-semibold rounded-xl ${
                 dirtyKeys.size > 0 ? "ring-2 ring-amber-400" : ""
               }`}
             >
@@ -482,7 +482,7 @@ export default function MealsPage() {
                           <button
                             type="button"
                             onClick={() => stepMeal(activeDate, mem._id, "dayMeal", 0.5)}
-                            className="btn btn-xs btn-square bg-emerald-600 hover:bg-emerald-700 text-white border-0"
+                            className="btn btn-xs btn-square btn-app-primary"
                           >
                             +
                           </button>

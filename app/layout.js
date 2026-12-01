@@ -1,4 +1,4 @@
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -7,9 +7,11 @@ import LoginModal from "@/components/LoginModal";
 import { AuthProvider } from "@/context/AuthContext";
 import { MonthProvider } from "@/context/MonthContext";
 
-const inter = Inter({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-jakarta",
+  display: "swap",
 });
 
 export const metadata = {
@@ -29,12 +31,12 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body
-        className={`${inter.variable} font-sans min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white`}
+        className={`${jakarta.variable} font-sans min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white`}
       >
         <AuthProvider>
           <MonthProvider>
             <Navbar />
-            <main className="flex-1 pb-10">{children}</main>
+            <main className="flex-1 pb-12">{children}</main>
             <Footer />
             <DeveloperPopup />
             <LoginModal />

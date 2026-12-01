@@ -105,7 +105,7 @@ export default function AddMemberModal({ onAdd, isOpen, onClose }) {
             <button
               type="submit"
               disabled={loading || !name.trim()}
-              className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm flex-1 text-xs font-semibold shadow-md shadow-emerald-600/20"
+              className="btn btn-app-primary btn-sm flex-1 text-xs font-semibold shadow-md shadow-emerald-600/20"
             >
               {loading ? (
                 <span className="loading loading-spinner loading-xs" />

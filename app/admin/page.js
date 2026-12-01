@@ -637,7 +637,7 @@ export default function AdminPage() {
           </p>
           <button
             onClick={() => openLoginModal("signin")}
-            className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 w-full shadow-lg shadow-sky-500/20 gap-2 font-semibold"
+            className="btn btn-app-primary w-full shadow-lg shadow-sky-500/20 gap-2 font-semibold"
           >
             <span>🔐</span> Manager &amp; Admin Login
           </button>
@@ -663,7 +663,7 @@ export default function AdminPage() {
           <div className="flex flex-col sm:flex-row gap-2">
             <button
               onClick={() => openLoginModal("signin")}
-              className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm flex-1 font-semibold"
+              className="btn btn-app-primary btn-sm flex-1 font-semibold"
             >
               Switch Account
             </button>
@@ -1045,7 +1045,7 @@ export default function AdminPage() {
             <button
               type="submit"
               disabled={updatingSettings}
-              className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm px-6 font-semibold shadow-md shadow-sky-500/20 text-xs sm:text-sm"
+              className="btn btn-app-primary btn-sm px-6 font-semibold shadow-md shadow-sky-500/20 text-xs sm:text-sm"
             >
               {updatingSettings ? (
                 <span className="loading loading-spinner loading-xs" />
@@ -1322,7 +1322,7 @@ export default function AdminPage() {
                             type="button"
                             onClick={() => saveUserAccess(mgr._id)}
                             disabled={savingAccess}
-                            className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-xs w-full font-semibold"
+                            className="btn btn-app-primary btn-xs w-full font-semibold"
                           >
                             {savingAccess ? "Saving..." : "💾 Save Dynamic Access"}
                           </button>
@@ -1517,7 +1517,7 @@ export default function AdminPage() {
             {canManageMembers && (
               <button
                 onClick={() => setShowAddMember(true)}
-                className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm gap-1 text-xs"
+                className="btn btn-app-primary btn-sm gap-1 text-xs"
               >
                 <span>+</span> Add Member
               </button>

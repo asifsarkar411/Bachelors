@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { getMonthName, getDaysInMonth } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
@@ -21,8 +21,9 @@ function getLocalWeekday(dateStr) {
 }
 
 export default function MealsPage() {
+  const { mutate: globalMutate } = useSWRConfig();
   const { canManageMeals, openLoginModal, getAuthHeaders, refreshSession } = useAuth();
-  const { selectedMonth, setSelectedMonth } = useMonth();
+  const { selectedMonth, setSelectedMonth, refreshHistory } = useMonth();
 
   const { data: membersData, isLoading: membersLoading } = useSWR(
     "/api/members",
@@ -213,6 +214,8 @@ export default function MealsPage() {
         return next;
       });
       await mutateMeals();
+      globalMutate(`/api/summary?month=${selectedMonth}`);
+      refreshHistory();
       setSaveMsg({
         type: "success",
         text: `✅ Saved ${entries.length} meal record(s) successfully!`,

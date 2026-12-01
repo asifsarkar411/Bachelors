@@ -18,7 +18,7 @@ const CATEGORIES = [
 
 export default function FlatExpensesPage() {
   const { isLoggedIn, canManageExpenses, openLoginModal, getAuthHeaders, refreshSession } = useAuth();
-  const { selectedMonth, setSelectedMonth } = useMonth();
+  const { selectedMonth, setSelectedMonth, refreshHistory } = useMonth();
 
   const {
     data: expData,
@@ -89,6 +89,7 @@ export default function FlatExpensesPage() {
         throw new Error("Failed to save expenses");
       }
       await mutateExp();
+      refreshHistory();
       setDraftsByMonth((prev) => {
         const next = { ...prev };
         delete next[selectedMonth];

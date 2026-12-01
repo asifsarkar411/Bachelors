@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { getMonthName, formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
@@ -8,8 +8,9 @@ import { useMonth } from "@/context/MonthContext";
 import { fetcher, swrConfig } from "@/lib/fetcher";
 
 export default function BajarPage() {
+  const { mutate: globalMutate } = useSWRConfig();
   const { user, canAddBajar, openLoginModal, getAuthHeaders, refreshSession } = useAuth();
-  const { selectedMonth, setSelectedMonth } = useMonth();
+  const { selectedMonth, setSelectedMonth, refreshHistory } = useMonth();
 
   const { data: membersData, isLoading: membersLoading } = useSWR(
     "/api/members",
@@ -89,6 +90,8 @@ export default function BajarPage() {
         setAmount("");
         setSubmitMsg("✅ Bajar entry added successfully!");
         await mutateEntries();
+        globalMutate(`/api/summary?month=${selectedMonth}`);
+        refreshHistory();
         setTimeout(() => setSubmitMsg(""), 3500);
       } else {
         if (res.status === 401 || res.status === 403) refreshSession();
@@ -118,6 +121,8 @@ export default function BajarPage() {
         refreshSession();
       }
       await mutateEntries();
+      globalMutate(`/api/summary?month=${selectedMonth}`);
+      refreshHistory();
     } catch (err) {
       console.error(err);
     }

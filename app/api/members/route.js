@@ -8,7 +8,7 @@ export async function GET() {
     const db = await getDB();
     const members = await db
       .collection("members")
-      .find({ active: true })
+      .find({ active: true }, { projection: { name: 1, phone: 1, role: 1, username: 1, hasLogin: 1 } })
       .sort({ createdAt: 1 })
       .toArray();
     return NextResponse.json(members);

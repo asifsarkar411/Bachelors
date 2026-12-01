@@ -26,7 +26,11 @@ export async function GET(request) {
       query.date = { $gte: startDate, $lte: endDate };
     }
 
-    const bajar = await db.collection("bajar").find(query).sort({ date: -1, createdAt: -1 }).toArray();
+    const bajar = await db
+      .collection("bajar")
+      .find(query, { projection: { date: 1, description: 1, amount: 1, boughtBy: 1, boughtByName: 1 } })
+      .sort({ date: -1, createdAt: -1 })
+      .toArray();
     return NextResponse.json(bajar);
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

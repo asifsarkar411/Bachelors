@@ -16,7 +16,11 @@ export async function GET(request) {
       query.year = parseInt(year, 10);
     }
 
-    const expenses = await db.collection("flat_expenses").find(query).sort({ category: 1 }).toArray();
+    const expenses = await db
+      .collection("flat_expenses")
+      .find(query, { projection: { category: 1, amount: 1, month: 1, year: 1 } })
+      .sort({ category: 1 })
+      .toArray();
     return NextResponse.json(expenses);
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

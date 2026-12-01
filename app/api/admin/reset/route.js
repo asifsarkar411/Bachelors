@@ -1,12 +1,12 @@
 import { getDB } from "@/lib/mongodb";
 import { NextResponse } from "next/server";
+import { getVerifiedUser } from "@/lib/serverAuth";
 
 export async function POST(request) {
   try {
-    const roleHeader = request.headers.get("x-user-role");
-    const isSuperAdmin = roleHeader === "super_admin" || roleHeader === "asif";
+    const actor = await getVerifiedUser(request);
 
-    if (!isSuperAdmin) {
+    if (!actor || !actor.isSuperAdmin) {
       return NextResponse.json(
         { error: "Access denied. Only Super Admin can reset data." },
         { status: 403 }

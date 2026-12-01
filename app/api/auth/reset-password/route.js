@@ -1,9 +1,11 @@
 import { getDB } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { NextResponse } from "next/server";
+import { getVerifiedUser } from "@/lib/serverAuth";
 
-function isAdminOrSuper(roleHeader) {
-  return roleHeader === "super_admin" || roleHeader === "asif" || roleHeader === "admin";
+async function requireAdminActor(request) {
+  const actor = await getVerifiedUser(request);
+  return actor && (actor.isSuperAdmin || actor.role === "admin") ? actor : null;
 }
 
 function normalizePhone(phone) {
@@ -14,8 +16,8 @@ function normalizePhone(phone) {
 // GET pending password reset requests (Admin / Super Admin)
 export async function GET(request) {
   try {
-    const roleHeader = request.headers.get("x-user-role");
-    if (!isAdminOrSuper(roleHeader)) {
+    const actor = await requireAdminActor(request);
+    if (!actor) {
       return NextResponse.json(
         { error: "Access denied. Only Admin or Super Admin can view reset requests." },
         { status: 403 }
@@ -44,8 +46,8 @@ export async function POST(request) {
 
     // 1. Admin / Super Admin directly resets a user's password
     if (action === "admin_reset") {
-      const roleHeader = request.headers.get("x-user-role");
-      if (!isAdminOrSuper(roleHeader)) {
+      const actor = await requireAdminActor(request);
+      if (!actor) {
         return NextResponse.json(
           { error: "Only Admin or Super Admin can reset member passwords." },
           { status: 403 }
@@ -220,8 +222,8 @@ export async function POST(request) {
 // DELETE dismiss a pending password reset request
 export async function DELETE(request) {
   try {
-    const roleHeader = request.headers.get("x-user-role");
-    if (!isAdminOrSuper(roleHeader)) {
+    const actor = await requireAdminActor(request);
+    if (!actor) {
       return NextResponse.json({ error: "Access denied." }, { status: 403 });
     }
 

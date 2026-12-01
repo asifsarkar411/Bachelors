@@ -1,6 +1,7 @@
 import { getDB } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { NextResponse } from "next/server";
+import { getVerifiedUser } from "@/lib/serverAuth";
 
 export async function GET() {
   try {
@@ -18,6 +19,14 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    const actor = await getVerifiedUser(request);
+    if (!actor || !actor.permissions?.canManageMembers) {
+      return NextResponse.json(
+        { error: "Access denied. You do not have permission to add members." },
+        { status: 403 }
+      );
+    }
+
     const db = await getDB();
     const body = await request.json();
     const member = {
@@ -38,6 +47,14 @@ export async function POST(request) {
 
 export async function PUT(request) {
   try {
+    const actor = await getVerifiedUser(request);
+    if (!actor || !actor.permissions?.canManageMembers) {
+      return NextResponse.json(
+        { error: "Access denied. You do not have permission to edit members." },
+        { status: 403 }
+      );
+    }
+
     const db = await getDB();
     const body = await request.json();
     const { _id, ...update } = body;
@@ -52,6 +69,14 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
   try {
+    const actor = await getVerifiedUser(request);
+    if (!actor || !actor.permissions?.canManageMembers) {
+      return NextResponse.json(
+        { error: "Access denied. You do not have permission to remove members." },
+        { status: 403 }
+      );
+    }
+
     const db = await getDB();
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");

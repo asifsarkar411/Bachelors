@@ -1,6 +1,7 @@
 import { getDB } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { NextResponse } from "next/server";
+import { getVerifiedUser } from "@/lib/serverAuth";
 
 export async function GET(request) {
   try {
@@ -24,6 +25,14 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const actor = await getVerifiedUser(request);
+    if (!actor || !actor.permissions?.canManageExpenses) {
+      return NextResponse.json(
+        { error: "Access denied. You do not have permission to edit flat expenses." },
+        { status: 403 }
+      );
+    }
+
     const db = await getDB();
     const body = await request.json();
     const { month: monthStr, category, amount, expenses } = body;
@@ -85,6 +94,11 @@ export async function POST(request) {
 
 export async function DELETE(request) {
   try {
+    const actor = await getVerifiedUser(request);
+    if (!actor || !actor.permissions?.canManageExpenses) {
+      return NextResponse.json({ error: "Access denied." }, { status: 403 });
+    }
+
     const db = await getDB();
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");

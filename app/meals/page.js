@@ -21,7 +21,7 @@ function getLocalWeekday(dateStr) {
 }
 
 export default function MealsPage() {
-  const { canManageMeals, openLoginModal } = useAuth();
+  const { canManageMeals, openLoginModal, getAuthHeaders, refreshSession } = useAuth();
   const { selectedMonth, setSelectedMonth } = useMonth();
 
   const { data: membersData, isLoading: membersLoading } = useSWR(
@@ -192,12 +192,18 @@ export default function MealsPage() {
 
       const res = await fetch("/api/meals", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
         body: JSON.stringify({ entries }),
       });
 
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          refreshSession();
+        }
         throw new Error(data.error || "Failed to save meals");
       }
 

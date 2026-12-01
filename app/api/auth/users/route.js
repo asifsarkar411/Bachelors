@@ -1,15 +1,7 @@
 import { getDB } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { NextResponse } from "next/server";
-
-// Helper to verify if requester is super_admin or admin
-function isSuperAdmin(authHeader) {
-  return authHeader === "super_admin" || authHeader === "asif";
-}
-
-function isAdminOrSuper(authHeader) {
-  return isSuperAdmin(authHeader) || authHeader === "admin";
-}
+import { getVerifiedUser, getRoleDefaultPermissions } from "@/lib/serverAuth";
 
 // GET all active users / managers / members with login
 export async function GET() {
@@ -31,8 +23,8 @@ export async function GET() {
 // POST create or assign a new sub-manager / admin
 export async function POST(request) {
   try {
-    const roleHeader = request.headers.get("x-user-role");
-    if (!isSuperAdmin(roleHeader)) {
+    const actor = await getVerifiedUser(request);
+    if (!actor || !actor.isSuperAdmin) {
       return NextResponse.json(
         { error: "Only Super Admin can assign managers or admins" },
         { status: 403 }
@@ -52,15 +44,16 @@ export async function POST(request) {
 
     const cleanUser = username.trim().toLowerCase();
 
-    if (cleanUser === "asif") {
+    if (cleanUser === actor.username.toLowerCase() || cleanUser === "asif") {
       return NextResponse.json(
-        { error: "'asif' is reserved for Super Admin" },
+        { error: "This username is reserved for Super Admin" },
         { status: 400 }
       );
     }
 
     const allowedRoles = ["admin", "sub_manager", "member"];
     const finalRole = allowedRoles.includes(role) ? role : "sub_manager";
+    const finalPermissions = permissions || getRoleDefaultPermissions(finalRole);
 
     const existing = await db.collection("users").findOne({ username: cleanUser });
     if (existing) {
@@ -73,7 +66,7 @@ export async function POST(request) {
             role: finalRole,
             status: "approved",
             memberId: memberId || existing.memberId || null,
-            ...(permissions ? { permissions } : {}),
+            permissions: finalPermissions,
             active: true,
             updatedAt: new Date(),
           },
@@ -89,7 +82,7 @@ export async function POST(request) {
       role: finalRole,
       status: "approved",
       memberId: memberId || null,
-      ...(permissions ? { permissions } : {}),
+      permissions: finalPermissions,
       active: true,
       createdAt: new Date(),
     };
@@ -122,8 +115,8 @@ export async function POST(request) {
 // PATCH dynamically update a user's role and/or granular permissions
 export async function PATCH(request) {
   try {
-    const roleHeader = request.headers.get("x-user-role");
-    if (!isAdminOrSuper(roleHeader)) {
+    const actor = await getVerifiedUser(request);
+    if (!actor || (!actor.isSuperAdmin && actor.role !== "admin")) {
       return NextResponse.json(
         { error: "Only Admin or Super Admin can modify roles and permissions." },
         { status: 403 }
@@ -143,8 +136,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Only Super Admin can promote to admin or edit another admin
-    if ((role === "admin" || targetUser.role === "admin") && !isSuperAdmin(roleHeader)) {
+    if ((role === "admin" || targetUser.role === "admin") && !actor.isSuperAdmin) {
       return NextResponse.json(
         { error: "Only Super Admin can assign or modify Admin role." },
         { status: 403 }
@@ -155,6 +147,7 @@ export async function PATCH(request) {
     if (role && ["admin", "sub_manager", "member"].includes(role)) {
       updateSet.role = role;
     }
+
     if (permissions && typeof permissions === "object") {
       updateSet.permissions = {
         canAccessAdminPanel: Boolean(permissions.canAccessAdminPanel),
@@ -163,6 +156,8 @@ export async function PATCH(request) {
         canAddBajar: Boolean(permissions.canAddBajar),
         canManageExpenses: Boolean(permissions.canManageExpenses),
       };
+    } else if (updateSet.role) {
+      updateSet.permissions = getRoleDefaultPermissions(updateSet.role);
     }
 
     await db.collection("users").updateOne(
@@ -189,8 +184,8 @@ export async function PATCH(request) {
 // DELETE or unassign sub-manager / admin
 export async function DELETE(request) {
   try {
-    const roleHeader = request.headers.get("x-user-role");
-    if (!isSuperAdmin(roleHeader)) {
+    const actor = await getVerifiedUser(request);
+    if (!actor || !actor.isSuperAdmin) {
       return NextResponse.json(
         { error: "Only Super Admin can unassign managers" },
         { status: 403 }
@@ -207,9 +202,9 @@ export async function DELETE(request) {
 
     const db = await getDB();
 
-    if (id) {
+    if (id && ObjectId.isValid(id)) {
       const user = await db.collection("users").findOne({ _id: new ObjectId(id) });
-      if (user && user.memberId) {
+      if (user && user.memberId && ObjectId.isValid(user.memberId)) {
         try {
           await db.collection("members").updateOne(
             { _id: new ObjectId(user.memberId) },
@@ -220,12 +215,14 @@ export async function DELETE(request) {
       await db.collection("users").deleteOne({ _id: new ObjectId(id) });
     } else if (memberId) {
       await db.collection("users").deleteMany({ memberId });
-      try {
-        await db.collection("members").updateOne(
-          { _id: new ObjectId(memberId) },
-          { $unset: { role: "", hasLogin: "", username: "" } }
-        );
-      } catch (e) {}
+      if (ObjectId.isValid(memberId)) {
+        try {
+          await db.collection("members").updateOne(
+            { _id: new ObjectId(memberId) },
+            { $unset: { role: "", hasLogin: "", username: "" } }
+          );
+        } catch (e) {}
+      }
     }
 
     return NextResponse.json({ success: true, message: "Unassigned successfully" });

@@ -1,6 +1,7 @@
 import { getDB } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { NextResponse } from "next/server";
+import { getVerifiedUser } from "@/lib/serverAuth";
 
 function getMonthDateBounds(month) {
   const [yearStr, monthStr] = month.split("-");
@@ -34,6 +35,14 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const actor = await getVerifiedUser(request);
+    if (!actor || !actor.permissions?.canManageMeals) {
+      return NextResponse.json(
+        { error: "Access denied. You do not have permission to edit meals." },
+        { status: 403 }
+      );
+    }
+
     const db = await getDB();
     const body = await request.json();
     const now = new Date();
@@ -83,6 +92,14 @@ export async function POST(request) {
 
 export async function DELETE(request) {
   try {
+    const actor = await getVerifiedUser(request);
+    if (!actor || !actor.permissions?.canManageMeals) {
+      return NextResponse.json(
+        { error: "Access denied. You do not have permission to delete meals." },
+        { status: 403 }
+      );
+    }
+
     const db = await getDB();
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");

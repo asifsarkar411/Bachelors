@@ -50,7 +50,7 @@ const quickLinks = [
 ];
 
 export default function Dashboard() {
-  const { isLoggedIn, canManageMembers, canAccessAdminPanel, openLoginModal } =
+  const { isLoggedIn, canManageMembers, canAccessAdminPanel, openLoginModal, getAuthHeaders, refreshSession } =
     useAuth();
   const {
     selectedMonth,
@@ -107,12 +107,17 @@ export default function Dashboard() {
   async function handleAddMember(data) {
     const res = await fetch("/api/members", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(),
+      },
       body: JSON.stringify(data),
     });
     if (res.ok) {
       await Promise.all([mutateMembers(), mutateSummary()]);
       refreshHistory();
+    } else if (res.status === 401 || res.status === 403) {
+      refreshSession();
     }
   }
 

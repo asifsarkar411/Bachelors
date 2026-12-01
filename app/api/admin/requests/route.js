@@ -1,22 +1,20 @@
 import { getDB } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { NextResponse } from "next/server";
+import { getVerifiedUser } from "@/lib/serverAuth";
 
-function isSuperAdminOrAdmin(authHeader) {
-  return (
-    authHeader === "super_admin" ||
-    authHeader === "asif" ||
-    authHeader === "admin"
-  );
+async function requireAdminActor(request) {
+  const actor = await getVerifiedUser(request);
+  return actor && (actor.isSuperAdmin || actor.role === "admin") ? actor : null;
 }
 
 // GET all pending join requests
 export async function GET(request) {
   try {
-    const roleHeader = request.headers.get("x-user-role");
-    if (!isSuperAdminOrAdmin(roleHeader)) {
+    const actor = await requireAdminActor(request);
+    if (!actor) {
       return NextResponse.json(
-        { error: "Access denied. Only Super Admin can view join requests." },
+        { error: "Access denied. Only Admin or Super Admin can view join requests." },
         { status: 403 }
       );
     }
@@ -38,10 +36,10 @@ export async function GET(request) {
 // POST approve a pending member request
 export async function POST(request) {
   try {
-    const roleHeader = request.headers.get("x-user-role");
-    if (!isSuperAdminOrAdmin(roleHeader)) {
+    const actor = await requireAdminActor(request);
+    if (!actor) {
       return NextResponse.json(
-        { error: "Only Super Admin can approve membership requests." },
+        { error: "Only Admin or Super Admin can approve membership requests." },
         { status: 403 }
       );
     }
@@ -130,10 +128,10 @@ export async function POST(request) {
 // DELETE reject/decline a pending member request
 export async function DELETE(request) {
   try {
-    const roleHeader = request.headers.get("x-user-role");
-    if (!isSuperAdminOrAdmin(roleHeader)) {
+    const actor = await requireAdminActor(request);
+    if (!actor) {
       return NextResponse.json(
-        { error: "Only Super Admin can reject membership requests." },
+        { error: "Only Admin or Super Admin can reject membership requests." },
         { status: 403 }
       );
     }

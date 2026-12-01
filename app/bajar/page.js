@@ -8,7 +8,7 @@ import { useMonth } from "@/context/MonthContext";
 import { fetcher, swrConfig } from "@/lib/fetcher";
 
 export default function BajarPage() {
-  const { user, canAddBajar, openLoginModal } = useAuth();
+  const { user, canAddBajar, openLoginModal, getAuthHeaders, refreshSession } = useAuth();
   const { selectedMonth, setSelectedMonth } = useMonth();
 
   const { data: membersData, isLoading: membersLoading } = useSWR(
@@ -71,7 +71,10 @@ export default function BajarPage() {
       const memberName = members.find((m) => m._id === effectiveBoughtBy)?.name || "";
       const res = await fetch("/api/bajar", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
         body: JSON.stringify({
           date,
           description: description.trim(),
@@ -88,6 +91,7 @@ export default function BajarPage() {
         await mutateEntries();
         setTimeout(() => setSubmitMsg(""), 3500);
       } else {
+        if (res.status === 401 || res.status === 403) refreshSession();
         const errData = await res.json();
         setSubmitMsg(`❌ ${errData.error || "Error adding entry"}`);
       }
@@ -106,7 +110,13 @@ export default function BajarPage() {
 
     if (!confirm("Delete this bajar entry?")) return;
     try {
-      await fetch(`/api/bajar?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/bajar?id=${id}`, {
+        method: "DELETE",
+        headers: getAuthHeaders(),
+      });
+      if (!res.ok && (res.status === 401 || res.status === 403)) {
+        refreshSession();
+      }
       await mutateEntries();
     } catch (err) {
       console.error(err);

@@ -17,6 +17,8 @@ export default function AdminPage() {
     openLoginModal,
     logout,
     updateUserSession,
+    getAuthHeaders,
+    refreshSession,
   } = useAuth();
 
   const { selectedMonth, refreshHistory } = useMonth();
@@ -74,20 +76,20 @@ export default function AdminPage() {
     if (!isSilent) setLoading(true);
     setRefreshing(true);
 
-    const userRole = isSuperAdmin ? "super_admin" : user?.role || "";
+    const authHeaders = getAuthHeaders();
 
     try {
       // Robust error-isolated fetching for each individual API
       const [membersRes, usersRes, requestsRes, resetReqRes] = await Promise.allSettled([
         fetch("/api/members"),
         fetch("/api/auth/users", {
-          headers: { "x-user-role": userRole },
+          headers: authHeaders,
         }),
         fetch("/api/admin/requests", {
-          headers: { "x-user-role": userRole },
+          headers: authHeaders,
         }),
         fetch("/api/auth/reset-password", {
-          headers: { "x-user-role": userRole },
+          headers: authHeaders,
         }),
       ]);
 
@@ -132,7 +134,7 @@ export default function AdminPage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [isSuperAdmin, user]);
+  }, [getAuthHeaders]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -151,7 +153,7 @@ export default function AdminPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           userId: reqItem._id,
@@ -197,7 +199,7 @@ export default function AdminPage() {
       const res = await fetch(`/api/admin/requests?id=${reqItem._id}`, {
         method: "DELETE",
         headers: {
-          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+          ...getAuthHeaders(),
         },
       });
 
@@ -224,11 +226,14 @@ export default function AdminPage() {
 
   // Add Member manually
   async function handleAddMember(data) {
-    const res = await fetch("/api/members", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
+      const res = await fetch("/api/members", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
+        body: JSON.stringify(data),
+      });
     if (res.ok) {
       fetchData(true);
       refreshHistory();
@@ -248,7 +253,7 @@ export default function AdminPage() {
         ? `/api/members?id=${id}&permanent=true`
         : `/api/members?id=${id}`;
 
-      const res = await fetch(url, { method: "DELETE" });
+      const res = await fetch(url, { method: "DELETE", headers: getAuthHeaders() });
       const data = await res.json();
 
       if (res.ok) {
@@ -269,15 +274,21 @@ export default function AdminPage() {
   }
 
   async function saveEdit() {
-    await fetch("/api/members", {
+    const res = await fetch("/api/members", {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(),
+      },
       body: JSON.stringify({
         _id: editingMember,
         name: editName,
         phone: editPhone,
       }),
     });
+    if (!res.ok && (res.status === 401 || res.status === 403)) {
+      refreshSession();
+    }
     setEditingMember(null);
     fetchData(true);
   }
@@ -299,7 +310,7 @@ export default function AdminPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           username: assignUsername.trim(),
@@ -335,7 +346,7 @@ export default function AdminPage() {
       const res = await fetch(`/api/auth/users?id=${userId}`, {
         method: "DELETE",
         headers: {
-          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+          ...getAuthHeaders(),
         },
       });
       if (res.ok) {
@@ -428,7 +439,7 @@ export default function AdminPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-role": "super_admin",
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           action,
@@ -472,7 +483,7 @@ export default function AdminPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           action: "admin_reset",
@@ -505,7 +516,7 @@ export default function AdminPage() {
       const res = await fetch(`/api/auth/reset-password?id=${reqId}`, {
         method: "DELETE",
         headers: {
-          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+          ...getAuthHeaders(),
         },
       });
       if (res.ok) {
@@ -557,7 +568,7 @@ export default function AdminPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           userId,
@@ -585,7 +596,7 @@ export default function AdminPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           action: "admin_reset",

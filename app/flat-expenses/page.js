@@ -17,7 +17,7 @@ const CATEGORIES = [
 ];
 
 export default function FlatExpensesPage() {
-  const { isLoggedIn, canManageExpenses, openLoginModal } = useAuth();
+  const { isLoggedIn, canManageExpenses, openLoginModal, getAuthHeaders, refreshSession } = useAuth();
   const { selectedMonth, setSelectedMonth } = useMonth();
 
   const {
@@ -78,10 +78,16 @@ export default function FlatExpensesPage() {
     try {
       const res = await fetch("/api/flat-expenses", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
         body: JSON.stringify({ month: selectedMonth, expenses }),
       });
-      if (!res.ok) throw new Error("Failed to save expenses");
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) refreshSession();
+        throw new Error("Failed to save expenses");
+      }
       await mutateExp();
       setDraftsByMonth((prev) => {
         const next = { ...prev };

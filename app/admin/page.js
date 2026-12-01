@@ -627,17 +627,17 @@ export default function AdminPage() {
   if (!isLoggedIn) {
     return (
       <div className="page-container flex items-center justify-center min-h-[70vh]">
-        <div className="glass-card !border-sky-500/30 p-8 max-w-md w-full text-center animate-scale-in shadow-2xl">
-          <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-sky-500 to-purple-600 flex items-center justify-center mx-auto mb-4 shadow-xl shadow-sky-500/20">
+        <div className="glass-card !border-emerald-200 bg-white p-8 max-w-md w-full text-center animate-scale-in shadow-2xl">
+          <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-emerald-600 to-green-500 flex items-center justify-center mx-auto mb-4 shadow-xl shadow-sky-500/20">
             <span className="text-3xl">🔒</span>
           </div>
-          <h2 className="text-2xl font-bold text-white mb-2">Admin Protected</h2>
-          <p className="text-sm text-slate-400 mb-6">
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Admin Protected</h2>
+          <p className="text-sm text-slate-500 mb-6">
             This control center requires Manager, Admin, or Super Admin access.
           </p>
           <button
             onClick={() => openLoginModal("signin")}
-            className="btn btn-primary w-full shadow-lg shadow-sky-500/20 gap-2 font-semibold"
+            className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 w-full shadow-lg shadow-sky-500/20 gap-2 font-semibold"
           >
             <span>🔐</span> Manager &amp; Admin Login
           </button>
@@ -650,26 +650,26 @@ export default function AdminPage() {
   if (!canAccessAdminPanel) {
     return (
       <div className="page-container flex items-center justify-center min-h-[70vh]">
-        <div className="glass-card !border-amber-500/30 p-8 max-w-md w-full text-center animate-scale-in shadow-2xl">
+        <div className="glass-card !border-amber-200 bg-white p-8 max-w-md w-full text-center animate-scale-in shadow-2xl">
           <div className="w-16 h-16 rounded-3xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center mx-auto mb-4">
             <span className="text-3xl">🛡️</span>
           </div>
-          <h2 className="text-xl font-bold text-white mb-2">Access Restricted</h2>
-          <p className="text-sm text-slate-400 mb-4">
-            Signed in as <span className="text-white font-semibold">@{user?.username}</span>{" "}
-            (<span className="text-amber-300 capitalize">{user?.role?.replace("_", " ") || "member"}</span>).
+          <h2 className="text-xl font-bold text-slate-900 mb-2">Access Restricted</h2>
+          <p className="text-sm text-slate-500 mb-4">
+            Signed in as <span className="text-slate-900 font-semibold">@{user?.username}</span>{" "}
+            (<span className="text-amber-700 capitalize">{user?.role?.replace("_", " ") || "member"}</span>).
             Your account does not have Admin Panel access. Ask Super Admin to enable it in Role &amp; Access Control.
           </p>
           <div className="flex flex-col sm:flex-row gap-2">
             <button
               onClick={() => openLoginModal("signin")}
-              className="btn btn-primary btn-sm flex-1 font-semibold"
+              className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm flex-1 font-semibold"
             >
               Switch Account
             </button>
             <button
               onClick={logout}
-              className="btn btn-ghost btn-sm flex-1 border border-slate-700 text-rose-400"
+              className="btn btn-ghost btn-sm flex-1 border border-emerald-200 text-rose-600"
             >
               Sign Out
             </button>
@@ -689,17 +689,17 @@ export default function AdminPage() {
               ⚙️ Admin &amp; Control Center
             </h1>
             {isSuperAdmin ? (
-              <span className="badge badge-sm bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold">
+              <span className="badge badge-sm bg-amber-500/20 text-amber-700 border-amber-500/40 font-bold">
                 👑 Super Admin
               </span>
             ) : (
-              <span className="badge badge-sm bg-sky-500/20 text-sky-300 border-sky-500/40 font-bold">
+              <span className="badge badge-sm bg-sky-500/20 text-emerald-700 border-sky-500/40 font-bold">
                 ⭐ {user?.role === "admin" ? "Admin" : "Sub Manager"}
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Logged in as <span className="text-white font-semibold">{user?.name || user?.username}</span> (@{user?.username})
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Logged in as <span className="text-slate-900 font-semibold">{user?.name || user?.username}</span> (@{user?.username})
           </p>
         </div>
 
@@ -707,14 +707,14 @@ export default function AdminPage() {
           <button
             onClick={() => fetchData()}
             disabled={refreshing}
-            className="btn btn-ghost btn-sm text-slate-300 border border-slate-700 hover:bg-slate-800 flex items-center gap-1.5"
+            className="btn btn-ghost btn-sm text-slate-700 border border-emerald-200 hover:bg-emerald-50 flex items-center gap-1.5"
           >
             <span className={refreshing ? "animate-spin" : ""}>🔄</span>
             <span>{refreshing ? "Refreshing..." : "Refresh Items"}</span>
           </button>
           <button
             onClick={logout}
-            className="btn btn-ghost btn-sm text-rose-400 hover:bg-rose-500/10 border border-rose-500/20"
+            className="btn btn-ghost btn-sm text-rose-600 hover:bg-rose-500/10 border border-rose-500/20"
           >
             Sign Out
           </button>
@@ -723,31 +723,31 @@ export default function AdminPage() {
 
       {/* ================= ADMIN & SUPER ADMIN: PENDING MEMBER SIGN-UP REQUESTS ================= */}
       {isAdmin && (
-        <div className="glass-card p-5 sm:p-6 mb-8 border-purple-500/40 bg-gradient-to-br from-purple-950/30 via-slate-900/60 to-pink-950/20 animate-fade-in-up shadow-xl shadow-purple-500/5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-purple-500/30">
+        <div className="glass-card p-5 sm:p-6 mb-8 border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white animate-fade-in-up shadow-xl shadow-purple-500/5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-emerald-200">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl">📬</span>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base sm:text-lg font-bold text-purple-300">
+                  <h2 className="text-base sm:text-lg font-bold text-emerald-800">
                     Pending Flat Member Join Requests
                   </h2>
                   <span
                     className={`badge badge-sm font-bold ${
                       joinRequests.length > 0
-                        ? "bg-purple-500/20 text-purple-300 border-purple-500/40 animate-pulse"
-                        : "bg-slate-800 text-slate-400 border-slate-700"
+                        ? "bg-purple-500/20 text-emerald-800 border-purple-500/40 animate-pulse"
+                        : "bg-emerald-50 text-slate-500 border-emerald-200"
                     }`}
                   >
                     {joinRequests.length} Pending
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Users who signed up from the Navbar. Accept them to grant Bajar adding access and flat membership.
                 </p>
               </div>
             </div>
-            <span className="self-start sm:self-auto px-2.5 py-1 rounded-md bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-semibold">
+            <span className="self-start sm:self-auto px-2.5 py-1 rounded-md bg-purple-500/10 border border-emerald-200 text-emerald-800 text-xs font-semibold">
               Super Admin Approval Required
             </span>
           </div>
@@ -766,9 +766,9 @@ export default function AdminPage() {
           )}
 
           {joinRequests.length === 0 ? (
-            <div className="text-center py-6 px-4 rounded-xl bg-base-100/30 border border-slate-800/80">
+            <div className="text-center py-6 px-4 rounded-xl bg-emerald-50/40 border border-emerald-100">
               <span className="text-2xl block mb-1">✨</span>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 No pending join requests right now. New sign-ups will appear here for your review and acceptance.
               </p>
             </div>
@@ -777,30 +777,30 @@ export default function AdminPage() {
               {joinRequests.map((req) => (
                 <div
                   key={req._id}
-                  className="p-4 rounded-xl bg-base-100/60 border border-purple-500/20 flex flex-col justify-between hover:border-purple-500/40 transition-all shadow-md"
+                  className="p-4 rounded-xl bg-base-100/60 border border-emerald-200 flex flex-col justify-between hover:border-purple-500/40 transition-all shadow-md"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div>
-                        <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
+                        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                           <span>👤</span> {req.name}
                         </h3>
-                        <p className="text-xs text-purple-300 font-mono mt-0.5">
+                        <p className="text-xs text-emerald-800 font-mono mt-0.5">
                           @{req.username}
                         </p>
                       </div>
-                      <span className="badge badge-xs bg-amber-500/20 text-amber-300 border-amber-500/30">
+                      <span className="badge badge-xs bg-amber-500/20 text-amber-700 border-amber-500/30">
                         Pending
                       </span>
                     </div>
 
-                    <div className="space-y-1 text-xs text-slate-400 mb-3 bg-base-200/40 p-2.5 rounded-lg border border-slate-800">
+                    <div className="space-y-1 text-xs text-slate-500 mb-3 bg-emerald-50/40 p-2.5 rounded-lg border border-emerald-100">
                       <p>
-                        📱 <span className="text-slate-300 font-medium">{req.phone || "No phone provided"}</span>
+                        📱 <span className="text-slate-700 font-medium">{req.phone || "No phone provided"}</span>
                       </p>
                       {req.notes && (
                         <p>
-                          🏷️ <span className="text-slate-300 italic">{req.notes}</span>
+                          🏷️ <span className="text-slate-700 italic">{req.notes}</span>
                         </p>
                       )}
                       <p className="text-[11px] text-slate-500">
@@ -815,11 +815,11 @@ export default function AdminPage() {
                   </div>
 
                   {/* Accept & Decline Actions */}
-                  <div className="flex items-center gap-2 pt-1 border-t border-slate-800">
+                  <div className="flex items-center gap-2 pt-1 border-t border-emerald-100">
                     <button
                       onClick={() => handleApproveRequest(req)}
                       disabled={processingRequestId === req._id}
-                      className="btn btn-success btn-xs flex-1 text-xs font-semibold gap-1 text-slate-950 shadow-md shadow-green-500/20"
+                      className="btn btn-success btn-xs flex-1 text-xs font-semibold gap-1 text-slate-900 shadow-md shadow-green-500/20"
                     >
                       {processingRequestId === req._id ? (
                         <span className="loading loading-spinner loading-xs" />
@@ -830,7 +830,7 @@ export default function AdminPage() {
                     <button
                       onClick={() => handleDeclineRequest(req)}
                       disabled={processingRequestId === req._id}
-                      className="btn btn-ghost btn-xs text-rose-400 hover:bg-rose-500/10 border border-rose-500/20"
+                      className="btn btn-ghost btn-xs text-rose-600 hover:bg-rose-500/10 border border-rose-500/20"
                       title="Decline request"
                     >
                       ❌ Decline
@@ -845,20 +845,20 @@ export default function AdminPage() {
 
       {/* ================= ADMIN & SUPER ADMIN: PASSWORD RESET REQUESTS ================= */}
       {isAdmin && (resetRequests.length > 0 || pwdActionMsg.text) && (
-        <div className="glass-card p-5 sm:p-6 mb-8 border-amber-500/40 bg-gradient-to-br from-amber-950/20 via-slate-900/60 to-orange-950/15 animate-fade-in-up">
+        <div className="glass-card p-5 sm:p-6 mb-8 border-amber-200 bg-gradient-to-br from-amber-50/60 via-white to-white animate-fade-in-up">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-amber-500/30">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl">🔑</span>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base sm:text-lg font-bold text-amber-300">
+                  <h2 className="text-base sm:text-lg font-bold text-amber-700">
                     Password Reset Requests
                   </h2>
-                  <span className="badge badge-sm bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold">
+                  <span className="badge badge-sm bg-amber-500/20 text-amber-700 border-amber-500/40 font-bold">
                     {resetRequests.length} Pending
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Members who requested a password reset. Set a new password below and approve.
                 </p>
               </div>
@@ -886,16 +886,16 @@ export default function AdminPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="text-sm font-bold text-white">{req.name}</h3>
-                      <p className="text-xs text-amber-300 font-mono">@{req.username}</p>
+                      <h3 className="text-sm font-bold text-slate-900">{req.name}</h3>
+                      <p className="text-xs text-amber-700 font-mono">@{req.username}</p>
                       {req.phone && (
-                        <p className="text-[11px] text-slate-400 mt-0.5">📱 {req.phone}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">📱 {req.phone}</p>
                       )}
                       {req.note && (
-                        <p className="text-[11px] text-slate-400 italic mt-0.5">&ldquo;{req.note}&rdquo;</p>
+                        <p className="text-[11px] text-slate-500 italic mt-0.5">&ldquo;{req.note}&rdquo;</p>
                       )}
                     </div>
-                    <span className="badge badge-xs bg-amber-500/20 text-amber-300 border-amber-500/30">
+                    <span className="badge badge-xs bg-amber-500/20 text-amber-700 border-amber-500/30">
                       Reset Requested
                     </span>
                   </div>
@@ -908,14 +908,14 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setResetDrafts((prev) => ({ ...prev, [req._id]: e.target.value }))
                       }
-                      className="input input-bordered input-xs flex-1 bg-base-200 border-slate-700 text-xs text-white"
+                      className="input input-bordered input-xs flex-1 bg-white border-emerald-200 text-xs text-slate-900"
                     />
                     <div className="flex gap-1.5">
                       <button
                         type="button"
                         onClick={() => handleApprovePwdReset(req)}
                         disabled={processingPwdReqId === req._id}
-                        className="btn btn-warning btn-xs text-slate-950 font-semibold"
+                        className="btn btn-warning btn-xs text-slate-900 font-semibold"
                       >
                         {processingPwdReqId === req._id ? "..." : "✅ Reset"}
                       </button>
@@ -923,7 +923,7 @@ export default function AdminPage() {
                         type="button"
                         onClick={() => handleDismissPwdReset(req._id)}
                         disabled={processingPwdReqId === req._id}
-                        className="btn btn-ghost btn-xs text-rose-400 border border-rose-500/20"
+                        className="btn btn-ghost btn-xs text-rose-600 border border-rose-500/20"
                       >
                         ✕
                       </button>
@@ -937,17 +937,17 @@ export default function AdminPage() {
       )}
 
       {/* ACCOUNT & SECURITY SETTINGS: USERNAME AND PASSWORD CHANGE */}
-      <div className="glass-card p-5 sm:p-6 mb-8 border-sky-500/30 bg-gradient-to-br from-slate-900/60 via-slate-900/40 to-sky-950/20 animate-fade-in-up">
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-700/60">
+      <div className="glass-card p-5 sm:p-6 mb-8 border-emerald-200 bg-white animate-fade-in-up">
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-emerald-100">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl">🔐</span>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-white">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
                 Account Settings: Change Login Credentials
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 Update your login username and password for{" "}
-                <span className="text-sky-300 font-semibold font-mono">
+                <span className="text-emerald-700 font-semibold font-mono">
                   @{user?.username}
                 </span>{" "}
                 ({isSuperAdmin ? "Super Admin" : user?.role || "Manager"})
@@ -957,7 +957,7 @@ export default function AdminPage() {
           <button
             type="button"
             onClick={() => setShowPasswords(!showPasswords)}
-            className="text-xs text-sky-400 hover:underline cursor-pointer"
+            className="text-xs text-emerald-700 hover:underline cursor-pointer"
           >
             {showPasswords ? "Hide Passwords" : "Show Passwords"}
           </button>
@@ -980,7 +980,7 @@ export default function AdminPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {/* Current Password */}
             <div>
-              <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider block mb-1">
+              <label className="text-[11px] text-slate-700 font-semibold uppercase tracking-wider block mb-1">
                 Current Password *
               </label>
               <input
@@ -988,14 +988,14 @@ export default function AdminPage() {
                 placeholder="Enter current password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-sky-500 text-xs sm:text-sm text-white"
+                className="input input-bordered input-sm w-full bg-emerald-50/40 border-emerald-200 focus:border-sky-500 text-xs sm:text-sm text-slate-900"
                 required
               />
             </div>
 
             {/* New Username */}
             <div>
-              <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider block mb-1">
+              <label className="text-[11px] text-slate-700 font-semibold uppercase tracking-wider block mb-1">
                 New Username *
               </label>
               <input
@@ -1003,7 +1003,7 @@ export default function AdminPage() {
                 placeholder="e.g. asif or manager1"
                 value={newUsername}
                 onChange={(e) => setNewUsername(e.target.value)}
-                className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-sky-500 text-xs sm:text-sm text-white"
+                className="input input-bordered input-sm w-full bg-emerald-50/40 border-emerald-200 focus:border-sky-500 text-xs sm:text-sm text-slate-900"
                 autoCapitalize="none"
                 autoCorrect="off"
                 required
@@ -1012,7 +1012,7 @@ export default function AdminPage() {
 
             {/* New Password */}
             <div>
-              <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider block mb-1">
+              <label className="text-[11px] text-slate-700 font-semibold uppercase tracking-wider block mb-1">
                 New Password *
               </label>
               <input
@@ -1020,14 +1020,14 @@ export default function AdminPage() {
                 placeholder="Enter new password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-sky-500 text-xs sm:text-sm text-white"
+                className="input input-bordered input-sm w-full bg-emerald-50/40 border-emerald-200 focus:border-sky-500 text-xs sm:text-sm text-slate-900"
                 required
               />
             </div>
 
             {/* Confirm New Password */}
             <div>
-              <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider block mb-1">
+              <label className="text-[11px] text-slate-700 font-semibold uppercase tracking-wider block mb-1">
                 Confirm New Password *
               </label>
               <input
@@ -1035,7 +1035,7 @@ export default function AdminPage() {
                 placeholder="Confirm new password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-sky-500 text-xs sm:text-sm text-white"
+                className="input input-bordered input-sm w-full bg-emerald-50/40 border-emerald-200 focus:border-sky-500 text-xs sm:text-sm text-slate-900"
                 required
               />
             </div>
@@ -1045,7 +1045,7 @@ export default function AdminPage() {
             <button
               type="submit"
               disabled={updatingSettings}
-              className="btn btn-primary btn-sm px-6 font-semibold shadow-md shadow-sky-500/20 text-xs sm:text-sm"
+              className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm px-6 font-semibold shadow-md shadow-sky-500/20 text-xs sm:text-sm"
             >
               {updatingSettings ? (
                 <span className="loading loading-spinner loading-xs" />
@@ -1059,34 +1059,34 @@ export default function AdminPage() {
 
       {/* SUPER ADMIN EXCLUSIVE SECTION: Manager & Sub-Manager Assignment */}
       {isSuperAdmin && (
-        <div className="glass-card p-5 sm:p-6 mb-8 border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-slate-900/40 to-purple-500/5 animate-fade-in-up">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-700/60">
+        <div className="glass-card p-5 sm:p-6 mb-8 border-emerald-200 bg-gradient-to-br from-emerald-50/50 via-white to-white animate-fade-in-up">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-emerald-100">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl">👑</span>
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-amber-300">
+                <h2 className="text-base sm:text-lg font-bold text-amber-700">
                   Super Admin Controls: Sub-Manager Assignment
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   Assign or unassign sub-managers and admins who can control operational records
                 </p>
               </div>
             </div>
-            <span className="hidden sm:inline-block px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold">
+            <span className="hidden sm:inline-block px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-700 text-xs font-semibold">
               Super Admin Only
             </span>
           </div>
 
           {/* Assignment Form */}
-          <form onSubmit={handleAssignManager} className="mb-6 bg-base-100/40 rounded-xl p-4 border border-slate-700/60">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-1.5">
+          <form onSubmit={handleAssignManager} className="mb-6 bg-emerald-50/50 rounded-xl p-4 border border-emerald-200">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-3 flex items-center gap-1.5">
               <span>➕</span> Assign New Sub-Manager or Admin
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {/* Select Member (optional link) */}
               <div>
-                <label className="text-[11px] text-slate-400 block mb-1">
+                <label className="text-[11px] text-slate-500 block mb-1">
                   Link Member (Optional)
                 </label>
                 <select
@@ -1098,7 +1098,7 @@ export default function AdminPage() {
                       setAssignUsername(sel.name.toLowerCase().replace(/\s+/g, ""));
                     }
                   }}
-                  className="select select-bordered select-sm w-full bg-base-100/60 border-slate-700 text-xs text-white"
+                  className="select select-bordered select-sm w-full bg-emerald-50/40 border-emerald-200 text-xs text-slate-900"
                 >
                   <option value="">Custom User (No Link)</option>
                   {members.map((m) => (
@@ -1111,7 +1111,7 @@ export default function AdminPage() {
 
               {/* Username */}
               <div>
-                <label className="text-[11px] text-slate-400 block mb-1">
+                <label className="text-[11px] text-slate-500 block mb-1">
                   Login Username *
                 </label>
                 <input
@@ -1119,7 +1119,7 @@ export default function AdminPage() {
                   placeholder="e.g. manager1"
                   value={assignUsername}
                   onChange={(e) => setAssignUsername(e.target.value)}
-                  className="input input-bordered input-sm w-full bg-base-100/60 border-slate-700 text-xs text-white"
+                  className="input input-bordered input-sm w-full bg-emerald-50/40 border-emerald-200 text-xs text-slate-900"
                   autoCapitalize="none"
                   autoCorrect="off"
                   required
@@ -1128,7 +1128,7 @@ export default function AdminPage() {
 
               {/* Password */}
               <div>
-                <label className="text-[11px] text-slate-400 block mb-1">
+                <label className="text-[11px] text-slate-500 block mb-1">
                   Login Password *
                 </label>
                 <input
@@ -1136,7 +1136,7 @@ export default function AdminPage() {
                   placeholder="e.g. pass123"
                   value={assignPassword}
                   onChange={(e) => setAssignPassword(e.target.value)}
-                  className="input input-bordered input-sm w-full bg-base-100/60 border-slate-700 text-xs text-white"
+                  className="input input-bordered input-sm w-full bg-emerald-50/40 border-emerald-200 text-xs text-slate-900"
                   autoCapitalize="none"
                   autoCorrect="off"
                   required
@@ -1146,13 +1146,13 @@ export default function AdminPage() {
               {/* Role & Submit */}
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <label className="text-[11px] text-slate-400 block mb-1">
+                  <label className="text-[11px] text-slate-500 block mb-1">
                     Role
                   </label>
                   <select
                     value={assignRole}
                     onChange={(e) => setAssignRole(e.target.value)}
-                    className="select select-bordered select-sm w-full bg-base-100/60 border-slate-700 text-xs text-white"
+                    className="select select-bordered select-sm w-full bg-emerald-50/40 border-emerald-200 text-xs text-slate-900"
                   >
                     <option value="sub_manager">Sub Manager</option>
                     <option value="admin">Admin</option>
@@ -1162,7 +1162,7 @@ export default function AdminPage() {
                 <button
                   type="submit"
                   disabled={assigning}
-                  className="btn btn-warning btn-sm text-xs font-semibold px-4 text-slate-950"
+                  className="btn btn-warning btn-sm text-xs font-semibold px-4 text-slate-900"
                 >
                   {assigning ? <span className="loading loading-spinner loading-xs" /> : "Assign"}
                 </button>
@@ -1176,7 +1176,7 @@ export default function AdminPage() {
 
           {/* List of Active Users, Dynamic Role & Permission Control */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-1.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-3 flex items-center gap-1.5">
               <span>📋</span> Dynamic Role, Access Control &amp; Password Management ({managers.length})
             </h3>
 
@@ -1192,7 +1192,7 @@ export default function AdminPage() {
                   return (
                     <div
                       key={mgr._id}
-                      className="p-3.5 rounded-xl bg-base-100/50 border border-slate-700/60 flex flex-col gap-2.5"
+                      className="p-3.5 rounded-xl bg-emerald-50/30 border border-emerald-100 flex flex-col gap-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -1200,14 +1200,14 @@ export default function AdminPage() {
                             <span className="text-base">
                               {mgr.role === "admin" ? "🛡️" : mgr.role === "sub_manager" ? "⭐" : "👤"}
                             </span>
-                            <p className="text-xs sm:text-sm font-bold text-white truncate">
+                            <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">
                               {mgr.name || mgr.username}
                             </p>
-                            <span className="badge badge-xs bg-sky-500/15 text-sky-300 border-sky-500/30 capitalize">
+                            <span className="badge badge-xs bg-sky-500/15 text-emerald-700 border-sky-500/30 capitalize">
                               {mgr.role?.replace("_", " ") || "member"}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                          <p className="text-[11px] text-slate-500 font-mono mt-0.5">
                             @{mgr.username}
                             {mgr.permissions?.canAccessAdminPanel && " • Admin Access"}
                             {mgr.permissions?.canManageMeals && " • Meal Edit"}
@@ -1222,7 +1222,7 @@ export default function AdminPage() {
                                 ? setEditingAccessUserId(null)
                                 : openAccessEditor(mgr)
                             }
-                            className="btn btn-ghost btn-xs text-sky-400 hover:bg-sky-500/15 border border-sky-500/20"
+                            className="btn btn-ghost btn-xs text-emerald-700 hover:bg-sky-500/15 border border-sky-500/20"
                           >
                             {isEditingAccess ? "Close" : "⚙️ Access"}
                           </button>
@@ -1239,7 +1239,7 @@ export default function AdminPage() {
                           <button
                             type="button"
                             onClick={() => handleUnassign(mgr._id)}
-                            className="btn btn-ghost btn-xs text-rose-400 hover:bg-rose-500/20 border border-rose-500/20"
+                            className="btn btn-ghost btn-xs text-rose-600 hover:bg-rose-500/20 border border-rose-500/20"
                             title="Remove user"
                           >
                             ✕
@@ -1249,18 +1249,18 @@ export default function AdminPage() {
 
                       {/* Inline Password Reset */}
                       {isResettingPwd && (
-                        <div className="flex gap-2 pt-2 border-t border-slate-800">
+                        <div className="flex gap-2 pt-2 border-t border-emerald-100">
                           <input
                             type="text"
                             placeholder="New password (min 4 chars)"
                             value={userResetPassword}
                             onChange={(e) => setUserResetPassword(e.target.value)}
-                            className="input input-bordered input-xs flex-1 bg-base-200 border-slate-700 text-xs text-white"
+                            className="input input-bordered input-xs flex-1 bg-white border-emerald-200 text-xs text-slate-900"
                           />
                           <button
                             type="button"
                             onClick={() => handleDirectUserPwdReset(mgr)}
-                            className="btn btn-warning btn-xs text-slate-950 font-semibold"
+                            className="btn btn-warning btn-xs text-slate-900 font-semibold"
                           >
                             Save Pass
                           </button>
@@ -1269,9 +1269,9 @@ export default function AdminPage() {
 
                       {/* Inline Dynamic Role & Permissions Editor */}
                       {isEditingAccess && (
-                        <div className="pt-2.5 border-t border-slate-800 space-y-2.5">
+                        <div className="pt-2.5 border-t border-emerald-100 space-y-2.5">
                           <div>
-                            <label className="text-[10px] uppercase text-slate-400 font-semibold block mb-1">
+                            <label className="text-[10px] uppercase text-slate-500 font-semibold block mb-1">
                               Role
                             </label>
                             <select
@@ -1279,7 +1279,7 @@ export default function AdminPage() {
                               onChange={(e) =>
                                 setAccessDraft((prev) => ({ ...prev, role: e.target.value }))
                               }
-                              className="select select-bordered select-xs w-full bg-base-200 border-slate-700 text-xs text-white"
+                              className="select select-bordered select-xs w-full bg-white border-emerald-200 text-xs text-slate-900"
                             >
                               <option value="member">Member</option>
                               <option value="sub_manager">Sub Manager</option>
@@ -1297,7 +1297,7 @@ export default function AdminPage() {
                             ].map((perm) => (
                               <label
                                 key={perm.key}
-                                className="flex items-center gap-1.5 cursor-pointer p-1.5 rounded-lg bg-base-200/50 border border-slate-800"
+                                className="flex items-center gap-1.5 cursor-pointer p-1.5 rounded-lg bg-white border border-emerald-100"
                               >
                                 <input
                                   type="checkbox"
@@ -1313,7 +1313,7 @@ export default function AdminPage() {
                                   }
                                   className="checkbox checkbox-xs checkbox-info"
                                 />
-                                <span className="text-slate-300">{perm.label}</span>
+                                <span className="text-slate-700">{perm.label}</span>
                               </label>
                             ))}
                           </div>
@@ -1322,7 +1322,7 @@ export default function AdminPage() {
                             type="button"
                             onClick={() => saveUserAccess(mgr._id)}
                             disabled={savingAccess}
-                            className="btn btn-primary btn-xs w-full font-semibold"
+                            className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-xs w-full font-semibold"
                           >
                             {savingAccess ? "Saving..." : "💾 Save Dynamic Access"}
                           </button>
@@ -1339,15 +1339,15 @@ export default function AdminPage() {
 
       {/* SUPER ADMIN EXCLUSIVE SECTION: MONTH-WISE DATA RESET */}
       {isSuperAdmin && (
-        <div className="glass-card p-5 sm:p-6 mb-8 border-rose-500/30 bg-gradient-to-br from-rose-500/5 via-slate-900/40 to-amber-500/5 animate-fade-in-up">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-700/60">
+        <div className="glass-card p-5 sm:p-6 mb-8 border-rose-200 bg-gradient-to-br from-rose-50/60 via-white to-white animate-fade-in-up">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-emerald-100">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl">🗑️</span>
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-rose-300">
                   Month-Wise Data Reset Center
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   Super Admin authority to clear or reset meals, bajar lists, and flat expenses month-wise
                 </p>
               </div>
@@ -1358,14 +1358,14 @@ export default function AdminPage() {
           </div>
 
           {/* Target Month Selector */}
-          <div className="bg-base-100/50 p-4 rounded-xl border border-slate-700/60 mb-5">
+          <div className="bg-base-100/50 p-4 rounded-xl border border-emerald-100 mb-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-300 block mb-1">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 block mb-1">
                   Target Month for Reset:
                 </label>
-                <p className="text-xs text-slate-400">
-                  Selected Target: <span className="font-bold text-sky-300">{getMonthName(resetTargetMonth)}</span> ({resetTargetMonth})
+                <p className="text-xs text-slate-500">
+                  Selected Target: <span className="font-bold text-emerald-700">{getMonthName(resetTargetMonth)}</span> ({resetTargetMonth})
                 </p>
               </div>
 
@@ -1374,12 +1374,12 @@ export default function AdminPage() {
                   type="month"
                   value={resetTargetMonth}
                   onChange={(e) => setResetTargetMonth(e.target.value)}
-                  className="input input-bordered input-sm bg-base-200 border-slate-700 text-xs font-bold text-sky-300"
+                  className="input input-bordered input-sm bg-white border-emerald-200 text-xs font-bold text-emerald-700"
                 />
                 <button
                   type="button"
                   onClick={() => setResetTargetMonth(selectedMonth)}
-                  className="btn btn-ghost btn-xs text-slate-300 border border-slate-700"
+                  className="btn btn-ghost btn-xs text-slate-700 border border-emerald-200"
                 >
                   Active Month
                 </button>
@@ -1403,13 +1403,13 @@ export default function AdminPage() {
           {/* Action Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {/* 1. Reset Meals */}
-            <div className="p-4 rounded-xl bg-base-100/40 border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-all">
+            <div className="p-4 rounded-xl bg-base-100/40 border border-emerald-100 flex flex-col justify-between hover:border-emerald-200 transition-all">
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="text-xl">🍽️</span>
-                  <h3 className="text-xs font-bold text-white">Reset Meals</h3>
+                  <h3 className="text-xs font-bold text-slate-900">Reset Meals</h3>
                 </div>
-                <p className="text-[11px] text-slate-400 mb-3">
+                <p className="text-[11px] text-slate-500 mb-3">
                   Clears all Day &amp; Night meals for {getMonthName(resetTargetMonth)}.
                 </p>
               </div>
@@ -1425,13 +1425,13 @@ export default function AdminPage() {
             </div>
 
             {/* 2. Reset Bajar List */}
-            <div className="p-4 rounded-xl bg-base-100/40 border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-all">
+            <div className="p-4 rounded-xl bg-base-100/40 border border-emerald-100 flex flex-col justify-between hover:border-emerald-200 transition-all">
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="text-xl">🛒</span>
-                  <h3 className="text-xs font-bold text-white">Reset Bajar List</h3>
+                  <h3 className="text-xs font-bold text-slate-900">Reset Bajar List</h3>
                 </div>
-                <p className="text-[11px] text-slate-400 mb-3">
+                <p className="text-[11px] text-slate-500 mb-3">
                   Clears all market/bajar expense entries for {getMonthName(resetTargetMonth)}.
                 </p>
               </div>
@@ -1447,13 +1447,13 @@ export default function AdminPage() {
             </div>
 
             {/* 3. Reset Flat Expenses */}
-            <div className="p-4 rounded-xl bg-base-100/40 border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-all">
+            <div className="p-4 rounded-xl bg-base-100/40 border border-emerald-100 flex flex-col justify-between hover:border-emerald-200 transition-all">
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="text-xl">🏢</span>
-                  <h3 className="text-xs font-bold text-white">Reset Flat Expenses</h3>
+                  <h3 className="text-xs font-bold text-slate-900">Reset Flat Expenses</h3>
                 </div>
-                <p className="text-[11px] text-slate-400 mb-3">
+                <p className="text-[11px] text-slate-500 mb-3">
                   Clears all utility bills &amp; rent for {getMonthName(resetTargetMonth)}.
                 </p>
               </div>
@@ -1480,7 +1480,7 @@ export default function AdminPage() {
                     Reset All for Month
                   </h3>
                 </div>
-                <p className="text-[11px] text-slate-400 mb-3">
+                <p className="text-[11px] text-slate-500 mb-3">
                   Cleans meals, bajar, and flat bills for {getMonthName(resetTargetMonth)}.
                 </p>
               </div>
@@ -1492,7 +1492,7 @@ export default function AdminPage() {
                   )
                 }
                 disabled={resetting}
-                className="btn btn-error btn-xs w-full text-xs font-semibold text-white shadow-md shadow-rose-500/20"
+                className="btn btn-error btn-xs w-full text-xs font-semibold text-slate-900 shadow-md shadow-rose-500/20"
               >
                 Reset All ({resetTargetMonth})
               </button>
@@ -1505,19 +1505,19 @@ export default function AdminPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Members Management (2 cols) */}
         <div className="lg:col-span-2 glass-card p-5 sm:p-6 animate-fade-in-up">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-700/60">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-emerald-100">
             <div className="flex items-center gap-2">
-              <h2 className="font-semibold text-white flex items-center gap-2 text-base">
+              <h2 className="font-semibold text-slate-900 flex items-center gap-2 text-base">
                 <span>👥</span> Manage Flat Members
               </h2>
-              <span className="badge badge-sm bg-sky-500/15 text-sky-300 border-sky-500/30 font-bold">
+              <span className="badge badge-sm bg-sky-500/15 text-emerald-700 border-sky-500/30 font-bold">
                 {members.length} Active
               </span>
             </div>
             {canManageMembers && (
               <button
                 onClick={() => setShowAddMember(true)}
-                className="btn btn-primary btn-sm gap-1 text-xs"
+                className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm gap-1 text-xs"
               >
                 <span>+</span> Add Member
               </button>
@@ -1533,7 +1533,7 @@ export default function AdminPage() {
               {members.map((m, i) => (
                 <div
                   key={m._id}
-                  className="bg-base-100/50 rounded-xl p-3.5 border border-slate-800 hover:border-slate-700 transition-all"
+                  className="bg-emerald-50/30 rounded-xl p-3.5 border border-emerald-100 hover:border-emerald-300 transition-all"
                 >
                   {editingMember === m._id ? (
                     <div className="space-y-2.5">
@@ -1542,14 +1542,14 @@ export default function AdminPage() {
                           type="text"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          className="input input-bordered input-sm bg-base-100/60 border-slate-700 text-xs text-white"
+                          className="input input-bordered input-sm bg-emerald-50/40 border-emerald-200 text-xs text-slate-900"
                           placeholder="Member Name"
                         />
                         <input
                           type="text"
                           value={editPhone}
                           onChange={(e) => setEditPhone(e.target.value)}
-                          className="input input-bordered input-sm bg-base-100/60 border-slate-700 text-xs text-white"
+                          className="input input-bordered input-sm bg-emerald-50/40 border-emerald-200 text-xs text-slate-900"
                           placeholder="Phone Number"
                         />
                       </div>
@@ -1562,7 +1562,7 @@ export default function AdminPage() {
                         </button>
                         <button
                           onClick={() => setEditingMember(null)}
-                          className="btn btn-ghost btn-xs flex-1 text-slate-400"
+                          className="btn btn-ghost btn-xs flex-1 text-slate-500"
                         >
                           Cancel
                         </button>
@@ -1571,26 +1571,26 @@ export default function AdminPage() {
                   ) : (
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-purple-600 flex items-center justify-center text-sm font-bold text-white shrink-0 shadow-sm">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-green-500 flex items-center justify-center text-sm font-bold text-slate-900 shrink-0 shadow-sm">
                           {m.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="text-sm font-semibold text-white truncate">
+                            <p className="text-sm font-semibold text-slate-900 truncate">
                               {m.name}
                             </p>
                             {m.role && (
-                              <span className="badge badge-xs bg-sky-500/20 text-sky-300 border-sky-500/30">
+                              <span className="badge badge-xs bg-sky-500/20 text-emerald-700 border-sky-500/30">
                                 {m.role}
                               </span>
                             )}
                             {m.username && (
-                              <span className="text-[11px] font-mono text-slate-400">
+                              <span className="text-[11px] font-mono text-slate-500">
                                 @{m.username}
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-slate-400 mt-0.5">
+                          <p className="text-xs text-slate-500 mt-0.5">
                             {m.phone ? `📱 ${m.phone}` : "No phone number"} • Member #{i + 1}
                           </p>
                         </div>
@@ -1601,7 +1601,7 @@ export default function AdminPage() {
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             onClick={() => startEdit(m)}
-                            className="btn btn-ghost btn-xs text-sky-400 hover:bg-sky-500/10"
+                            className="btn btn-ghost btn-xs text-emerald-700 hover:bg-sky-500/10"
                             title="Edit member"
                           >
                             ✏️ Edit
@@ -1618,7 +1618,7 @@ export default function AdminPage() {
                           {isSuperAdmin && (
                             <button
                               onClick={() => handleRemoveMember(m._id, m.name, true)}
-                              className="btn btn-ghost btn-xs text-rose-400 hover:bg-rose-500/10"
+                              className="btn btn-ghost btn-xs text-rose-600 hover:bg-rose-500/10"
                               title="Permanently remove member"
                             >
                               🗑️
@@ -1638,50 +1638,50 @@ export default function AdminPage() {
         <div className="space-y-4">
           {/* System Info Card */}
           <div className="glass-card p-5 animate-fade-in-up">
-            <h2 className="font-semibold text-white mb-3 flex items-center gap-2 text-sm">
+            <h2 className="font-semibold text-slate-900 mb-3 flex items-center gap-2 text-sm">
               <span>📋</span> System Status
             </h2>
             <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between p-2.5 bg-base-100/40 rounded-lg">
-                <span className="text-slate-400">Active Flat Members</span>
-                <span className="font-bold text-sky-400">{members.length}</span>
+              <div className="flex items-center justify-between p-2.5 bg-emerald-50/50 rounded-lg border border-emerald-100">
+                <span className="text-slate-500">Active Flat Members</span>
+                <span className="font-bold text-emerald-700">{members.length}</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 bg-base-100/40 rounded-lg">
-                <span className="text-slate-400">Pending Join Requests</span>
+              <div className="flex items-center justify-between p-2.5 bg-emerald-50/50 rounded-lg border border-emerald-100">
+                <span className="text-slate-500">Pending Join Requests</span>
                 <span className="font-bold text-purple-400">{joinRequests.length}</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 bg-base-100/40 rounded-lg">
-                <span className="text-slate-400">Sub-Managers</span>
+              <div className="flex items-center justify-between p-2.5 bg-emerald-50/50 rounded-lg border border-emerald-100">
+                <span className="text-slate-500">Sub-Managers</span>
                 <span className="font-bold text-pink-400">{managers.length}</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 bg-base-100/40 rounded-lg">
-                <span className="text-slate-400">Database</span>
+              <div className="flex items-center justify-between p-2.5 bg-emerald-50/50 rounded-lg border border-emerald-100">
+                <span className="text-slate-500">Database</span>
                 <span className="badge badge-xs bg-green-500/15 text-green-300 border-green-500/30">
                   MongoDB Connected
                 </span>
               </div>
-              <div className="flex items-center justify-between p-2.5 bg-base-100/40 rounded-lg">
-                <span className="text-slate-400">Active Session</span>
-                <span className="font-mono text-amber-300 font-bold">@{user?.username}</span>
+              <div className="flex items-center justify-between p-2.5 bg-emerald-50/50 rounded-lg border border-emerald-100">
+                <span className="text-slate-500">Active Session</span>
+                <span className="font-mono text-amber-700 font-bold">@{user?.username}</span>
               </div>
             </div>
           </div>
 
           {/* Quick Utility Actions */}
           <div className="glass-card p-5 animate-fade-in-up">
-            <h2 className="font-semibold text-white mb-3 flex items-center gap-2 text-sm">
+            <h2 className="font-semibold text-slate-900 mb-3 flex items-center gap-2 text-sm">
               <span>🔧</span> Controls &amp; Utilities
             </h2>
             <div className="space-y-2">
               <button
                 onClick={() => fetchData()}
-                className="btn btn-ghost btn-sm w-full justify-start gap-2 text-slate-300 text-xs border border-slate-700/60"
+                className="btn btn-ghost btn-sm w-full justify-start gap-2 text-slate-700 text-xs border border-emerald-100"
               >
                 <span>🔄</span> Refresh All Data Items
               </button>
               <button
                 onClick={handleResetPopup}
-                className="btn btn-ghost btn-sm w-full justify-start gap-2 text-slate-300 text-xs border border-slate-700/60"
+                className="btn btn-ghost btn-sm w-full justify-start gap-2 text-slate-700 text-xs border border-emerald-100"
               >
                 <span>💫</span> Reset Developer Popup
               </button>
@@ -1691,12 +1691,12 @@ export default function AdminPage() {
           {/* Developer Credit Card */}
           <div className="glass-card p-5 text-center bg-gradient-to-br from-sky-500/10 via-slate-900/40 to-purple-500/10 border-sky-500/20 animate-fade-in-up">
             <div className="text-3xl mb-2 animate-float">🍛</div>
-            <h3 className="font-bold text-white text-sm">
+            <h3 className="font-bold text-slate-900 text-sm">
               Bachelor Flat Meal Manager
             </h3>
-            <p className="text-[11px] text-slate-400 mt-0.5">Automated Calculation Sheet</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Automated Calculation Sheet</p>
             <div className="w-12 h-0.5 mx-auto bg-gradient-to-r from-sky-500 to-purple-500 rounded my-3" />
-            <p className="text-[10px] text-slate-400 uppercase tracking-widest">
+            <p className="text-[10px] text-slate-500 uppercase tracking-widest">
               Developed by
             </p>
             <p className="font-bold gradient-text text-sm mt-0.5">

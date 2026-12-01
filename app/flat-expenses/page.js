@@ -119,10 +119,10 @@ export default function FlatExpensesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6 animate-fade-in-up">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold gradient-text">
+          <h1 className="text-2xl sm:text-3xl font-extrabold gradient-text">
             🏢 Flat Expenses &amp; Utilities
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             {getMonthName(selectedMonth)} — Totally separate from meal calculations
           </p>
         </div>
@@ -132,12 +132,12 @@ export default function FlatExpensesPage() {
             type="month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="input input-bordered input-sm bg-base-200 border-slate-700 text-xs sm:text-sm flex-1 sm:flex-none"
+            className="input input-bordered input-sm bg-white border-emerald-200 text-xs sm:text-sm text-emerald-800 font-semibold flex-1 sm:flex-none"
           />
           <button
             onClick={saveAll}
             disabled={saving}
-            className="btn btn-primary btn-sm gap-1.5 shadow-md shadow-sky-500/20 text-xs sm:text-sm flex-1 sm:flex-none"
+            className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm gap-1.5 shadow-sm shadow-emerald-600/20 text-xs sm:text-sm flex-1 sm:flex-none rounded-xl"
           >
             {saving ? (
               <span className="loading loading-spinner loading-xs" />
@@ -150,7 +150,7 @@ export default function FlatExpensesPage() {
       </div>
 
       {saveMsg && (
-        <div className="mb-4 p-2.5 rounded-xl bg-pink-500/10 border border-pink-500/30 text-pink-300 text-xs sm:text-sm font-medium text-center animate-fade-in">
+        <div className="mb-4 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium text-center animate-fade-in">
           {saveMsg}
         </div>
       )}
@@ -160,24 +160,26 @@ export default function FlatExpensesPage() {
         {CATEGORIES.map((cat) => (
           <div
             key={cat.key}
-            className="glass-card p-4 sm:p-5 bg-gradient-to-br from-slate-800/60 to-slate-900/60 border-slate-800"
+            className="glass-card p-4 sm:p-5 bg-white border-emerald-100"
           >
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="text-2xl">{cat.icon}</span>
+                <span className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-xl">
+                  {cat.icon}
+                </span>
                 <div>
-                  <h3 className="font-semibold text-white text-sm">
+                  <h3 className="font-bold text-slate-900 text-sm">
                     {cat.label}
                   </h3>
-                  <p className="text-[11px] text-slate-400">
-                    Per person: <span className="text-pink-300 font-medium">{formatCurrency((expenses[cat.key] || 0) / memberCount)}</span>
+                  <p className="text-[11px] text-slate-500">
+                    Per person: <span className="text-emerald-700 font-semibold">{formatCurrency((expenses[cat.key] || 0) / memberCount)}</span>
                   </p>
                 </div>
               </div>
             </div>
 
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700 text-sm font-bold">
                 ৳
               </span>
               <input
@@ -185,7 +187,7 @@ export default function FlatExpensesPage() {
                 value={expenses[cat.key] || ""}
                 onChange={(e) => handleChange(cat.key, e.target.value)}
                 placeholder="0"
-                className="input input-bordered w-full bg-base-100/60 border-slate-700 focus:border-pink-500 text-sm pl-8 text-white font-medium"
+                className="input input-bordered w-full bg-emerald-50/40 border-emerald-200 focus:border-emerald-600 text-sm pl-8 text-slate-900 font-bold"
               />
             </div>
           </div>
@@ -194,25 +196,25 @@ export default function FlatExpensesPage() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 animate-fade-in-up">
-        <div className="glass-card p-4 sm:p-5 text-center bg-gradient-to-br from-pink-500/10 to-rose-500/5 border-pink-500/20">
-          <p className="text-[11px] text-slate-400 uppercase tracking-wider">
+        <div className="glass-card p-4 sm:p-5 text-center bg-gradient-to-br from-emerald-50 to-white border-emerald-200">
+          <p className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">
             Total Flat Expenses
           </p>
-          <p className="text-2xl sm:text-3xl font-bold text-pink-400 mt-1">
+          <p className="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">
             {formatCurrency(totalExpenses)}
           </p>
         </div>
-        <div className="glass-card p-4 sm:p-5 text-center bg-gradient-to-br from-sky-500/10 to-cyan-500/5 border-sky-500/20">
-          <p className="text-[11px] text-slate-400 uppercase tracking-wider">
+        <div className="glass-card p-4 sm:p-5 text-center bg-gradient-to-br from-green-50 to-white border-green-200">
+          <p className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">
             Active Members
           </p>
-          <p className="text-2xl sm:text-3xl font-bold text-sky-400 mt-1">{memberCount}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-green-700 mt-1">{memberCount}</p>
         </div>
-        <div className="glass-card p-4 sm:p-5 text-center bg-gradient-to-br from-purple-500/10 to-violet-500/5 border-purple-500/20">
-          <p className="text-[11px] text-slate-400 uppercase tracking-wider">
+        <div className="glass-card p-4 sm:p-5 text-center bg-gradient-to-br from-teal-50 to-white border-teal-200">
+          <p className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">
             Equal Share Per Person
           </p>
-          <p className="text-2xl sm:text-3xl font-bold text-purple-400 mt-1">
+          <p className="text-2xl sm:text-3xl font-extrabold text-teal-700 mt-1">
             {formatCurrency(perPerson)}
           </p>
         </div>

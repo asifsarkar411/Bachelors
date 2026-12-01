@@ -16,35 +16,35 @@ const quickLinks = [
     icon: "🍽️",
     title: "Meal Count",
     desc: "Track daily meals",
-    color: "from-sky-500/10 to-cyan-500/5 border-sky-500/20",
+    color: "from-emerald-50 to-white border-emerald-200",
   },
   {
     href: "/bajar",
     icon: "🛒",
     title: "Bajar List",
     desc: "Market expenses",
-    color: "from-green-500/10 to-emerald-500/5 border-green-500/20",
+    color: "from-green-50 to-white border-green-200",
   },
   {
     href: "/summary",
     icon: "📊",
     title: "Summary",
     desc: "Meal rate & costs",
-    color: "from-purple-500/10 to-violet-500/5 border-purple-500/20",
+    color: "from-teal-50 to-white border-teal-200",
   },
   {
     href: "/flat-expenses",
     icon: "🏢",
     title: "Flat Expenses",
     desc: "Rent, bills & utilities",
-    color: "from-pink-500/10 to-rose-500/5 border-pink-500/20",
+    color: "from-lime-50 to-white border-lime-200",
   },
   {
     href: "/admin",
     icon: "⚙️",
     title: "Admin Panel",
     desc: "Manage & assign roles",
-    color: "from-slate-500/10 to-gray-500/5 border-slate-500/20",
+    color: "from-slate-50 to-white border-emerald-200",
     adminLink: true,
   },
 ];
@@ -131,23 +131,23 @@ export default function Dashboard() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6 animate-fade-in-up">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-bold gradient-text">Dashboard</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold gradient-text">Dashboard</h1>
             {!isCurrentMonth && (
-              <span className="badge badge-sm bg-amber-500/20 text-amber-300 border-amber-500/40">
+              <span className="badge badge-sm bg-amber-100 text-amber-800 border-amber-300">
                 Viewing Archive
               </span>
             )}
           </div>
-          <p className="text-slate-400 text-xs sm:text-sm mt-1">
+          <p className="text-slate-500 text-xs sm:text-sm mt-1">
             {getMonthName(selectedMonth)} — {members.length} Flat Members
           </p>
         </div>
 
         {/* Month Shift Controls */}
-        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2 bg-base-200/80 p-1.5 rounded-2xl border border-slate-700/80 shadow-md w-full md:w-auto">
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2 bg-white p-1.5 rounded-2xl border border-emerald-200 shadow-sm w-full md:w-auto">
           <button
             onClick={prevMonth}
-            className="btn btn-ghost btn-xs text-slate-300 hover:text-white px-2 h-8"
+            className="btn btn-ghost btn-xs text-emerald-700 hover:bg-emerald-50 px-2 h-8"
             title="Previous Month"
           >
             <span>◀</span>
@@ -158,12 +158,12 @@ export default function Dashboard() {
             type="month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="input input-bordered input-xs bg-base-100/80 border-slate-700 text-xs font-bold text-sky-300 text-center h-8 flex-1 sm:flex-none min-w-[125px]"
+            className="input input-bordered input-xs bg-emerald-50/50 border-emerald-200 text-xs font-bold text-emerald-800 text-center h-8 flex-1 sm:flex-none min-w-[125px]"
           />
 
           <button
             onClick={nextMonth}
-            className="btn btn-ghost btn-xs text-slate-300 hover:text-white px-2 h-8"
+            className="btn btn-ghost btn-xs text-emerald-700 hover:bg-emerald-50 px-2 h-8"
             title="Next Month"
           >
             <span className="hidden sm:inline">Next Month</span>
@@ -173,7 +173,7 @@ export default function Dashboard() {
           {!isCurrentMonth && (
             <button
               onClick={resetToCurrentMonth}
-              className="btn btn-primary btn-xs text-[11px] h-8 px-2.5 w-full sm:w-auto"
+              className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-xs text-[11px] h-8 px-2.5 w-full sm:w-auto rounded-xl"
             >
               Current Month
             </button>
@@ -217,8 +217,8 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         {/* Members List */}
         <div className="lg:col-span-1 glass-card p-5 animate-fade-in-up">
-          <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-700/60">
-            <h2 className="font-semibold text-white flex items-center gap-2 text-sm sm:text-base">
+          <div className="flex items-center justify-between mb-4 pb-2 border-b border-emerald-100">
+            <h2 className="font-bold text-slate-900 flex items-center gap-2 text-sm sm:text-base">
               <span>👥</span> Flat Members ({members.length})
             </h2>
             <button
@@ -229,7 +229,7 @@ export default function Dashboard() {
                   setShowAddMember(true);
                 }
               }}
-              className="btn btn-primary btn-xs gap-1 font-semibold"
+              className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-xs gap-1 font-semibold rounded-lg"
             >
               <span>+</span> Add
             </button>
@@ -244,20 +244,20 @@ export default function Dashboard() {
               {members.map((m) => (
                 <div
                   key={m._id}
-                  className="flex items-center gap-3 p-2.5 rounded-xl bg-base-100/40 hover:bg-base-100/60 transition-all border border-slate-800"
+                  className="flex items-center gap-3 p-2.5 rounded-xl bg-emerald-50/50 hover:bg-emerald-50 transition-all border border-emerald-100"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-600 to-green-500 flex items-center justify-center text-xs font-bold text-white shrink-0">
                     {m.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs sm:text-sm font-medium text-white truncate">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
                       {m.name}
                     </p>
                     {m.phone && (
-                      <p className="text-[11px] text-slate-400">{m.phone}</p>
+                      <p className="text-[11px] text-slate-500">{m.phone}</p>
                     )}
                   </div>
-                  <div className="w-2 h-2 rounded-full bg-green-400 shrink-0" />
+                  <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                 </div>
               ))}
             </div>
@@ -266,7 +266,7 @@ export default function Dashboard() {
 
         {/* Quick Navigation */}
         <div className="lg:col-span-2">
-          <h2 className="font-semibold text-white mb-3 flex items-center gap-2 text-sm sm:text-base">
+          <h2 className="font-bold text-slate-900 mb-3 flex items-center gap-2 text-sm sm:text-base">
             <span>🚀</span> Quick Actions
           </h2>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 stagger-children">
@@ -279,35 +279,35 @@ export default function Dashboard() {
                 <span className="text-xl sm:text-2xl mb-1.5 sm:mb-2 block group-hover:scale-110 transition-transform duration-200">
                   {link.icon}
                 </span>
-                <h3 className="font-semibold text-white text-xs sm:text-sm mb-0.5">
+                <h3 className="font-bold text-slate-900 text-xs sm:text-sm mb-0.5">
                   {link.title}
                 </h3>
-                <p className="text-[11px] text-slate-400">{link.desc}</p>
+                <p className="text-[11px] text-slate-500">{link.desc}</p>
               </Link>
             ))}
           </div>
 
           {/* Flat Bills Quick Snapshot */}
-          <div className="mt-3 glass-card p-3.5 sm:p-4 border-pink-500/20 bg-gradient-to-r from-pink-500/10 via-slate-900/60 to-purple-500/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-3 glass-card p-3.5 sm:p-4 border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-green-50 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="text-xl">🏢</span>
               <div>
-                <p className="text-xs font-semibold text-white">
+                <p className="text-xs font-bold text-slate-900">
                   {getMonthName(selectedMonth)} Flat Bills
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-500">
                   Per person share:{" "}
-                  <span className="text-pink-300 font-bold">
+                  <span className="text-emerald-700 font-bold">
                     {formatCurrency(members.length > 0 ? totalFlatBills / members.length : 0)}
                   </span>
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-base sm:text-lg font-extrabold text-pink-400">
+              <span className="text-base sm:text-lg font-extrabold text-emerald-700">
                 {formatCurrency(totalFlatBills)}
               </span>
-              <Link href="/flat-expenses" className="btn btn-xs btn-ghost border border-pink-500/30 text-pink-300">
+              <Link href="/flat-expenses" className="btn btn-xs bg-emerald-600 hover:bg-emerald-700 text-white border-0 rounded-lg">
                 Manage →
               </Link>
             </div>
@@ -317,47 +317,47 @@ export default function Dashboard() {
 
       {/* Selected Month Meal Breakdown & Settlement Highlights */}
       {summary && summary.members && summary.members.length > 0 && (
-        <div className="glass-card p-5 mb-8 animate-fade-in-up border-slate-800">
-          <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-700/60">
-            <h2 className="font-semibold text-white flex items-center gap-2 text-sm sm:text-base">
+        <div className="glass-card p-5 mb-8 animate-fade-in-up border-emerald-200">
+          <div className="flex items-center justify-between mb-4 pb-2 border-b border-emerald-100">
+            <h2 className="font-bold text-slate-900 flex items-center gap-2 text-sm sm:text-base">
               <span>📊</span> {getMonthName(selectedMonth)} Overview &amp; Settlement
             </h2>
             <Link
               href="/summary"
-              className="text-xs text-sky-400 hover:underline flex items-center gap-1 font-semibold"
+              className="text-xs text-emerald-700 hover:underline flex items-center gap-1 font-semibold"
             >
               View Full Return &amp; Due Records →
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
-            <div className="bg-base-100/50 rounded-xl p-3 text-center border border-slate-800">
-              <p className="text-[11px] text-slate-400 mb-1">Total Bajar</p>
-              <p className="text-base sm:text-lg font-bold text-pink-400">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-2">
+            <div className="bg-emerald-50/60 rounded-xl p-3 text-center border border-emerald-100">
+              <p className="text-[11px] text-slate-500 mb-1">Total Bajar</p>
+              <p className="text-base sm:text-lg font-bold text-emerald-700">
                 {formatCurrency(summary.totalCost)}
               </p>
             </div>
-            <div className="bg-base-100/50 rounded-xl p-3 text-center border border-slate-800">
-              <p className="text-[11px] text-slate-400 mb-1">Total Meals</p>
-              <p className="text-base sm:text-lg font-bold text-purple-400">
+            <div className="bg-emerald-50/60 rounded-xl p-3 text-center border border-emerald-100">
+              <p className="text-[11px] text-slate-500 mb-1">Total Meals</p>
+              <p className="text-base sm:text-lg font-bold text-teal-700">
                 {summary.grandTotalMeals}
               </p>
             </div>
-            <div className="bg-base-100/50 rounded-xl p-3 text-center border border-slate-800">
-              <p className="text-[11px] text-slate-400 mb-1">Meal Rate</p>
-              <p className="text-base sm:text-lg font-bold text-sky-400">
+            <div className="bg-emerald-50/60 rounded-xl p-3 text-center border border-emerald-100">
+              <p className="text-[11px] text-slate-500 mb-1">Meal Rate</p>
+              <p className="text-base sm:text-lg font-bold text-green-700">
                 {formatCurrency(summary.mealRate)}
               </p>
             </div>
-            <div className="bg-green-500/10 rounded-xl p-3 text-center border border-green-500/30">
-              <p className="text-[11px] text-green-300 font-semibold mb-1">🟢 Total Return</p>
-              <p className="text-base sm:text-lg font-bold text-green-400">
+            <div className="bg-green-50 rounded-xl p-3 text-center border border-green-200">
+              <p className="text-[11px] text-green-800 font-semibold mb-1">🟢 Total Return</p>
+              <p className="text-base sm:text-lg font-bold text-green-700">
                 +{formatCurrency(summary.totalReturn || 0)}
               </p>
             </div>
-            <div className="bg-rose-500/10 rounded-xl p-3 text-center border border-rose-500/30 col-span-2 sm:col-span-1">
-              <p className="text-[11px] text-rose-300 font-semibold mb-1">🔴 Total Due</p>
-              <p className="text-base sm:text-lg font-bold text-rose-400">
+            <div className="bg-rose-50 rounded-xl p-3 text-center border border-rose-200 col-span-2 sm:col-span-1">
+              <p className="text-[11px] text-rose-800 font-semibold mb-1">🔴 Total Due</p>
+              <p className="text-base sm:text-lg font-bold text-rose-600">
                 -{formatCurrency(summary.totalDue || 0)}
               </p>
             </div>
@@ -366,22 +366,22 @@ export default function Dashboard() {
       )}
 
       {/* MONTH-WISE HISTORY & ARCHIVES SECTION */}
-      <div className="glass-card p-5 animate-fade-in-up border-slate-800">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-700/60">
+      <div className="glass-card p-5 animate-fade-in-up border-emerald-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-emerald-100">
           <div className="flex items-center gap-2">
             <span className="text-2xl">📅</span>
             <div>
-              <h2 className="font-bold text-white text-base">
+              <h2 className="font-bold text-slate-900 text-base">
                 Month-Wise History &amp; Records
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 Every month automatically resets — previous history is stored safely below
               </p>
             </div>
           </div>
           <button
             onClick={refreshHistory}
-            className="btn btn-ghost btn-xs text-slate-300 border border-slate-700 self-start sm:self-auto"
+            className="btn btn-ghost btn-xs text-emerald-700 border border-emerald-200 hover:bg-emerald-50 self-start sm:self-auto"
           >
             🔄 Refresh Archive
           </button>
@@ -398,22 +398,22 @@ export default function Dashboard() {
               return (
                 <div
                   key={item.month}
-                  className={`p-4 rounded-xl transition-all border ${
+                  className={`p-4 rounded-2xl transition-all border ${
                     isSelected
-                      ? "bg-sky-500/10 border-sky-500/40 shadow-lg shadow-sky-500/10"
-                      : "bg-base-100/50 border-slate-800 hover:border-slate-700"
+                      ? "bg-emerald-50 border-emerald-400 shadow-sm"
+                      : "bg-slate-50/70 border-emerald-100 hover:border-emerald-300"
                   }`}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-bold text-sm text-white">
+                    <span className="font-bold text-sm text-slate-900">
                       {item.monthName}
                     </span>
                     {item.isCurrent ? (
-                      <span className="badge badge-xs bg-green-500/20 text-green-300 border-green-500/40">
+                      <span className="badge badge-xs bg-emerald-100 text-emerald-800 border-emerald-300">
                         Current
                       </span>
                     ) : (
-                      <span className="badge badge-xs bg-slate-800 text-slate-400 border-slate-700">
+                      <span className="badge badge-xs bg-slate-100 text-slate-600 border-slate-200">
                         Archive
                       </span>
                     )}
@@ -421,20 +421,20 @@ export default function Dashboard() {
 
                   <div className="space-y-1 text-xs mb-3">
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Total Bajar:</span>
-                      <span className="text-pink-400 font-semibold">
+                      <span className="text-slate-500">Total Bajar:</span>
+                      <span className="text-emerald-700 font-semibold">
                         {formatCurrency(item.totalBajar)}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Total Meals:</span>
-                      <span className="text-purple-400 font-semibold">
+                      <span className="text-slate-500">Total Meals:</span>
+                      <span className="text-teal-700 font-semibold">
                         {item.totalMeals}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Meal Rate:</span>
-                      <span className="text-sky-400 font-semibold">
+                      <span className="text-slate-500">Meal Rate:</span>
+                      <span className="text-green-700 font-semibold">
                         {formatCurrency(item.mealRate)}
                       </span>
                     </div>
@@ -442,10 +442,10 @@ export default function Dashboard() {
 
                   <button
                     onClick={() => setSelectedMonth(item.month)}
-                    className={`btn btn-xs w-full ${
+                    className={`btn btn-xs w-full rounded-xl ${
                       isSelected
-                        ? "btn-primary text-white"
-                        : "btn-ghost border border-slate-700 text-slate-300 hover:text-white"
+                        ? "bg-emerald-600 hover:bg-emerald-700 text-white border-0"
+                        : "btn-ghost border border-emerald-200 text-emerald-800 hover:bg-emerald-50"
                     }`}
                   >
                     {isSelected ? "✓ Currently Viewing" : "📂 View Month History"}

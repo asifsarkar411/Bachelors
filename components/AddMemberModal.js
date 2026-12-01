@@ -38,34 +38,34 @@ export default function AddMemberModal({ onAdd, isOpen, onClose }) {
     <div className="fixed inset-0 z-[160] flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-fade-in">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+        className="fixed inset-0 bg-emerald-950/40 backdrop-blur-sm"
         onClick={onClose}
       />
 
       {/* Modal Card - Responsive and Mobile Keyboard Friendly */}
-      <div className="relative glass-card !border-sky-500/30 p-5 sm:p-6 w-full max-w-sm my-auto max-h-[90dvh] overflow-y-auto overscroll-contain animate-scale-in shadow-2xl">
-        <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-700/60">
-          <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+      <div className="relative glass-card !border-emerald-200 bg-white p-5 sm:p-6 w-full max-w-sm my-auto max-h-[90dvh] overflow-y-auto overscroll-contain animate-scale-in shadow-2xl">
+        <div className="flex items-center justify-between mb-4 pb-2 border-b border-emerald-100">
+          <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
             <span>👤</span> Add New Member
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 text-sm"
+            className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-emerald-50 text-sm"
           >
             ✕
           </button>
         </div>
 
         {error && (
-          <div className="mb-3 p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+          <div className="mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider mb-1 block">
+            <label className="text-[11px] text-slate-600 font-semibold uppercase tracking-wider mb-1 block">
               Member Name *
             </label>
             <input
@@ -73,7 +73,7 @@ export default function AddMemberModal({ onAdd, isOpen, onClose }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Tanvir, Rakib"
-              className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-sky-500 text-xs sm:text-sm text-white"
+              className="input input-bordered input-sm w-full bg-emerald-50/40 border-emerald-200 focus:border-emerald-600 text-xs sm:text-sm text-slate-900"
               autoCapitalize="words"
               required
               autoFocus
@@ -81,7 +81,7 @@ export default function AddMemberModal({ onAdd, isOpen, onClose }) {
           </div>
 
           <div>
-            <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider mb-1 block">
+            <label className="text-[11px] text-slate-600 font-semibold uppercase tracking-wider mb-1 block">
               Phone Number (Optional)
             </label>
             <input
@@ -90,7 +90,7 @@ export default function AddMemberModal({ onAdd, isOpen, onClose }) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="e.g. 017XXXXXXXX"
-              className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-sky-500 text-xs sm:text-sm text-white"
+              className="input input-bordered input-sm w-full bg-emerald-50/40 border-emerald-200 focus:border-emerald-600 text-xs sm:text-sm text-slate-900"
             />
           </div>
 
@@ -98,14 +98,14 @@ export default function AddMemberModal({ onAdd, isOpen, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="btn btn-ghost btn-sm flex-1 text-xs text-slate-300"
+              className="btn btn-ghost btn-sm flex-1 text-xs text-slate-600 hover:bg-slate-100"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || !name.trim()}
-              className="btn btn-primary btn-sm flex-1 text-xs font-semibold shadow-md shadow-sky-500/20"
+              className="btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm flex-1 text-xs font-semibold shadow-md shadow-emerald-600/20"
             >
               {loading ? (
                 <span className="loading loading-spinner loading-xs" />

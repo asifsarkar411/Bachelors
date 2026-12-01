@@ -246,21 +246,21 @@ export default function MealsPage() {
               🍽️ Meal Count Sheet
             </h1>
             {canManageMeals ? (
-              <span className="badge badge-sm bg-green-500/20 text-green-300 border-green-500/40 text-[10px]">
+              <span className="badge badge-sm bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px]">
                 ✍️ Edit Enabled
               </span>
             ) : (
-              <span className="badge badge-sm bg-slate-800 text-slate-400 border-slate-700 text-[10px]">
+              <span className="badge badge-sm bg-slate-100 text-slate-600 border-slate-300 text-[10px]">
                 🔒 View-Only
               </span>
             )}
             {dirtyKeys.size > 0 && (
-              <span className="badge badge-sm bg-amber-500/20 text-amber-300 border-amber-500/40 text-[10px] animate-pulse">
+              <span className="badge badge-sm bg-amber-100 text-amber-800 border-amber-300 text-[10px] animate-pulse">
                 ● {dirtyKeys.size} Unsaved
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             {getMonthName(selectedMonth)} — Track Day &amp; Night meals per person
           </p>
         </div>
@@ -270,18 +270,18 @@ export default function MealsPage() {
             type="month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="input input-bordered input-sm bg-base-200 border-slate-700 text-xs sm:text-sm flex-1 sm:flex-none"
+            className="input input-bordered input-sm bg-white border-emerald-200 text-xs sm:text-sm text-emerald-800 font-semibold flex-1 sm:flex-none"
           />
 
           {/* View Mode Toggle */}
-          <div className="flex items-center rounded-lg bg-base-200 border border-slate-700 p-0.5">
+          <div className="flex items-center rounded-xl bg-emerald-50 border border-emerald-200 p-0.5">
             <button
               type="button"
               onClick={() => setViewMode("day")}
-              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
                 viewMode === "day"
-                  ? "bg-sky-500/20 text-sky-300"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "text-emerald-800 hover:text-emerald-900"
               }`}
             >
               📱 Day
@@ -289,10 +289,10 @@ export default function MealsPage() {
             <button
               type="button"
               onClick={() => setViewMode("sheet")}
-              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
                 viewMode === "sheet"
-                  ? "bg-sky-500/20 text-sky-300"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "text-emerald-800 hover:text-emerald-900"
               }`}
             >
               📋 Sheet
@@ -303,8 +303,8 @@ export default function MealsPage() {
             <button
               onClick={saveMeals}
               disabled={saving}
-              className={`btn btn-primary btn-sm gap-1.5 shadow-md shadow-sky-500/20 text-xs sm:text-sm flex-1 sm:flex-none font-semibold ${
-                dirtyKeys.size > 0 ? "ring-2 ring-amber-400/60" : ""
+              className={`btn bg-emerald-600 hover:bg-emerald-700 text-white border-0 btn-sm gap-1.5 shadow-sm shadow-emerald-600/20 text-xs sm:text-sm flex-1 sm:flex-none font-semibold rounded-xl ${
+                dirtyKeys.size > 0 ? "ring-2 ring-amber-400" : ""
               }`}
             >
               {saving ? (
@@ -317,7 +317,7 @@ export default function MealsPage() {
           ) : (
             <button
               onClick={() => openLoginModal("signin")}
-              className="btn btn-ghost btn-sm gap-1.5 border border-slate-700 text-slate-300 text-xs sm:text-sm flex-1 sm:flex-none hover:bg-slate-800"
+              className="btn btn-ghost btn-sm gap-1.5 border border-emerald-200 text-emerald-800 text-xs sm:text-sm flex-1 sm:flex-none hover:bg-emerald-50 rounded-xl"
             >
               <span>🔐</span> Admin Login to Edit
             </button>
@@ -327,7 +327,7 @@ export default function MealsPage() {
 
       {/* Permission Notice for non-admins */}
       {!canManageMeals && (
-        <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-fade-in">
+        <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-fade-in">
           <div className="flex items-center gap-2">
             <span>ℹ️</span>
             <span>Only Admin, Super Admin, or authorized managers can edit meals.</span>
@@ -345,10 +345,10 @@ export default function MealsPage() {
         <div
           className={`mb-4 p-2.5 rounded-xl text-xs sm:text-sm font-medium text-center animate-fade-in ${
             saveMsg.type === "error"
-              ? "bg-red-500/10 border border-red-500/30 text-red-300"
+              ? "bg-rose-50 border border-rose-200 text-rose-700"
               : saveMsg.type === "info"
-              ? "bg-slate-800 border border-slate-700 text-slate-300"
-              : "bg-green-500/10 border border-green-500/30 text-green-300"
+              ? "bg-slate-100 border border-slate-200 text-slate-700"
+              : "bg-emerald-50 border border-emerald-200 text-emerald-800"
           }`}
         >
           {saveMsg.text}
@@ -375,12 +375,12 @@ export default function MealsPage() {
             } mb-6`}
           >
             {/* Date Picker Bar */}
-            <div className="glass-card p-3 mb-3 flex items-center justify-between gap-2 border-slate-800">
+            <div className="glass-card p-3 mb-3 flex items-center justify-between gap-2 border-emerald-200">
               <button
                 type="button"
                 onClick={() => shiftActiveDay(-1)}
                 disabled={activeDate === dates[0]}
-                className="btn btn-ghost btn-sm px-2.5 text-slate-300 disabled:opacity-30"
+                className="btn btn-ghost btn-sm px-2.5 text-emerald-700 disabled:opacity-30"
               >
                 ◀
               </button>
@@ -389,7 +389,7 @@ export default function MealsPage() {
                 <select
                   value={activeDate}
                   onChange={(e) => setActiveDate(e.target.value)}
-                  className="select select-bordered select-sm bg-base-100 border-slate-700 text-xs sm:text-sm font-bold text-white"
+                  className="select select-bordered select-sm bg-emerald-50/50 border-emerald-200 text-xs sm:text-sm font-bold text-slate-900"
                 >
                   {dates.map((d) => {
                     const dayNum = parseInt(d.split("-")[2], 10);
@@ -406,7 +406,7 @@ export default function MealsPage() {
                   <button
                     type="button"
                     onClick={() => setActiveDate(todayStr)}
-                    className="btn btn-xs bg-sky-500/20 text-sky-300 border-sky-500/40"
+                    className="btn btn-xs bg-emerald-100 text-emerald-800 border-emerald-300"
                   >
                     Today
                   </button>
@@ -417,7 +417,7 @@ export default function MealsPage() {
                 type="button"
                 onClick={() => shiftActiveDay(1)}
                 disabled={activeDate === dates[dates.length - 1]}
-                className="btn btn-ghost btn-sm px-2.5 text-slate-300 disabled:opacity-30"
+                className="btn btn-ghost btn-sm px-2.5 text-emerald-700 disabled:opacity-30"
               >
                 ▶
               </button>
@@ -431,38 +431,38 @@ export default function MealsPage() {
                 return (
                   <div
                     key={mem._id}
-                    className="glass-card p-3.5 border-slate-800 flex flex-col gap-3"
+                    className="glass-card p-3.5 border-emerald-100 flex flex-col gap-3"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-600 to-green-500 flex items-center justify-center text-xs font-bold text-white shrink-0">
                           {mem.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-white truncate">
+                          <p className="text-sm font-bold text-slate-900 truncate">
                             {mem.name}
                           </p>
-                          <p className="text-[11px] text-slate-400">
-                            Month total: <span className="text-sky-300 font-semibold">{getMemberTotal(mem._id)}</span>
+                          <p className="text-[11px] text-slate-500">
+                            Month total: <span className="text-emerald-700 font-bold">{getMemberTotal(mem._id)}</span>
                           </p>
                         </div>
                       </div>
-                      <span className="badge badge-sm bg-amber-500/15 text-amber-300 border-amber-500/30 font-bold">
+                      <span className="badge badge-sm bg-emerald-100 text-emerald-800 border-emerald-200 font-bold">
                         Day Sum: {dayVal + nightVal}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5">
                       {/* Day Meal Stepper */}
-                      <div className="p-2 rounded-xl bg-base-100/70 border border-slate-800">
-                        <span className="text-[10px] font-bold text-green-400 uppercase block mb-1.5 text-center">
+                      <div className="p-2 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                        <span className="text-[10px] font-bold text-emerald-700 uppercase block mb-1.5 text-center">
                           ☀️ Day Meal
                         </span>
                         <div className="flex items-center justify-between gap-1">
                           <button
                             type="button"
                             onClick={() => stepMeal(activeDate, mem._id, "dayMeal", -0.5)}
-                            className="btn btn-xs btn-square bg-slate-800 hover:bg-slate-700 text-white border-slate-700"
+                            className="btn btn-xs btn-square bg-white hover:bg-slate-100 text-slate-800 border-emerald-200"
                           >
                             −
                           </button>
@@ -477,12 +477,12 @@ export default function MealsPage() {
                             onChange={(e) =>
                               setMeal(activeDate, mem._id, "dayMeal", e.target.value)
                             }
-                            className="w-12 text-center bg-transparent text-sm font-bold text-white focus:outline-none"
+                            className="w-12 text-center bg-transparent text-sm font-extrabold text-slate-900 focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => stepMeal(activeDate, mem._id, "dayMeal", 0.5)}
-                            className="btn btn-xs btn-square bg-green-500/20 hover:bg-green-500/30 text-green-300 border-green-500/40"
+                            className="btn btn-xs btn-square bg-emerald-600 hover:bg-emerald-700 text-white border-0"
                           >
                             +
                           </button>
@@ -490,15 +490,15 @@ export default function MealsPage() {
                       </div>
 
                       {/* Night Meal Stepper */}
-                      <div className="p-2 rounded-xl bg-base-100/70 border border-slate-800">
-                        <span className="text-[10px] font-bold text-purple-400 uppercase block mb-1.5 text-center">
+                      <div className="p-2 rounded-xl bg-teal-50/60 border border-teal-100">
+                        <span className="text-[10px] font-bold text-teal-700 uppercase block mb-1.5 text-center">
                           🌙 Night Meal
                         </span>
                         <div className="flex items-center justify-between gap-1">
                           <button
                             type="button"
                             onClick={() => stepMeal(activeDate, mem._id, "nightMeal", -0.5)}
-                            className="btn btn-xs btn-square bg-slate-800 hover:bg-slate-700 text-white border-slate-700"
+                            className="btn btn-xs btn-square bg-white hover:bg-slate-100 text-slate-800 border-teal-200"
                           >
                             −
                           </button>
@@ -513,12 +513,12 @@ export default function MealsPage() {
                             onChange={(e) =>
                               setMeal(activeDate, mem._id, "nightMeal", e.target.value)
                             }
-                            className="w-12 text-center bg-transparent text-sm font-bold text-white focus:outline-none"
+                            className="w-12 text-center bg-transparent text-sm font-extrabold text-slate-900 focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => stepMeal(activeDate, mem._id, "nightMeal", 0.5)}
-                            className="btn btn-xs btn-square bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border-purple-500/40"
+                            className="btn btn-xs btn-square bg-teal-600 hover:bg-teal-700 text-white border-0"
                           >
                             +
                           </button>
@@ -539,14 +539,14 @@ export default function MealsPage() {
                 : viewMode === "day"
                 ? "hidden"
                 : "hidden md:block"
-            } glass-card overflow-hidden animate-fade-in-up border-slate-800`}
+            } glass-card overflow-hidden animate-fade-in-up border-emerald-200`}
           >
             <div className="overflow-x-auto overflow-y-auto max-h-[75vh] relative rounded-xl">
               <table className="data-table border-collapse">
-                <thead className="sticky top-0 z-30 shadow-md">
-                  <tr className="bg-slate-900 border-b border-slate-700">
-                    <th className="sticky left-0 top-0 z-40 bg-slate-900 min-w-[75px] py-2.5 px-3 border-r border-slate-700 text-left">
-                      <span className="font-extrabold text-xs uppercase tracking-wider text-slate-300">
+                <thead className="sticky top-0 z-30 shadow-sm">
+                  <tr className="bg-emerald-50 border-b border-emerald-200">
+                    <th className="sticky left-0 top-0 z-40 bg-emerald-50 min-w-[75px] py-2.5 px-3 border-r border-emerald-200 text-left">
+                      <span className="font-extrabold text-xs uppercase tracking-wider text-emerald-900">
                         Date
                       </span>
                     </th>
@@ -554,26 +554,26 @@ export default function MealsPage() {
                       <th
                         key={mem._id}
                         colSpan={2}
-                        className="sticky top-0 z-30 bg-slate-900 p-2 border-r border-slate-800 text-center min-w-[110px]"
+                        className="sticky top-0 z-30 bg-emerald-50 p-2 border-r border-emerald-100 text-center min-w-[110px]"
                       >
-                        <div className="font-bold text-sky-300 text-xs sm:text-sm truncate max-w-[130px] mx-auto pb-1 flex items-center justify-center gap-1.5">
-                          <span className="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] flex items-center justify-center font-bold shrink-0">
+                        <div className="font-bold text-emerald-900 text-xs sm:text-sm truncate max-w-[130px] mx-auto pb-1 flex items-center justify-center gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center font-bold shrink-0">
                             {mem.name.charAt(0).toUpperCase()}
                           </span>
                           <span className="truncate">{mem.name}</span>
                         </div>
-                        <div className="flex border-t border-slate-700/80 rounded-md overflow-hidden bg-slate-950/80 mt-0.5">
-                          <span className="flex-1 text-center text-[10px] font-bold py-0.5 text-green-400 border-r border-slate-800">
+                        <div className="flex border-t border-emerald-200 rounded-md overflow-hidden bg-white mt-0.5">
+                          <span className="flex-1 text-center text-[10px] font-bold py-0.5 text-emerald-700 border-r border-emerald-100">
                             ☀️ Day
                           </span>
-                          <span className="flex-1 text-center text-[10px] font-bold py-0.5 text-purple-400">
+                          <span className="flex-1 text-center text-[10px] font-bold py-0.5 text-teal-700">
                             🌙 Night
                           </span>
                         </div>
                       </th>
                     ))}
-                    <th className="sticky top-0 z-30 bg-slate-900 text-center min-w-[85px] py-2 px-3 border-slate-700">
-                      <span className="font-bold text-amber-300 text-xs uppercase tracking-wider block">
+                    <th className="sticky top-0 z-30 bg-emerald-50 text-center min-w-[85px] py-2 px-3 border-emerald-200">
+                      <span className="font-bold text-amber-700 text-xs uppercase tracking-wider block">
                         Day Total
                       </span>
                     </th>
@@ -586,18 +586,18 @@ export default function MealsPage() {
                     const isToday = todayStr === date;
 
                     return (
-                      <tr key={date} className={isToday ? "bg-sky-500/5" : ""}>
+                      <tr key={date} className={isToday ? "bg-emerald-50/70" : ""}>
                         <td
-                          className={`sticky left-0 z-20 whitespace-nowrap py-2 px-3 border-r border-slate-800/80 ${
+                          className={`sticky left-0 z-20 whitespace-nowrap py-2 px-3 border-r border-emerald-100 ${
                             isToday
-                              ? "bg-slate-900 border-l-2 border-sky-400 font-bold"
-                              : "bg-slate-900/95"
+                              ? "bg-emerald-50 border-l-2 border-emerald-600 font-bold"
+                              : "bg-white"
                           }`}
                         >
-                          <span className="font-semibold text-white text-xs sm:text-sm">
+                          <span className="font-bold text-slate-900 text-xs sm:text-sm">
                             {dayNum}
                           </span>
-                          <span className="text-[10px] text-slate-400 ml-1">
+                          <span className="text-[10px] text-slate-500 ml-1">
                             {dayName}
                           </span>
                         </td>
@@ -609,8 +609,8 @@ export default function MealsPage() {
                             <td
                               key={`${date}_${mem._id}`}
                               colSpan={2}
-                              className={`!p-1 border-r border-slate-800/40 ${
-                                isDirty ? "bg-amber-500/10" : ""
+                              className={`!p-1 border-r border-emerald-100/70 ${
+                                isDirty ? "bg-amber-50" : ""
                               }`}
                             >
                               <div className="flex gap-1 justify-center">
@@ -656,7 +656,7 @@ export default function MealsPage() {
                             </td>
                           );
                         })}
-                        <td className="text-center font-bold text-amber-300 text-xs sm:text-sm">
+                        <td className="text-center font-bold text-amber-700 text-xs sm:text-sm">
                           {getDayTotal(date) || "-"}
                         </td>
                       </tr>
@@ -664,20 +664,20 @@ export default function MealsPage() {
                   })}
 
                   {/* Total Row */}
-                  <tr className="bg-sky-950 font-bold border-t-2 border-sky-500/40 sticky bottom-0 z-20 shadow-lg">
-                    <td className="sticky left-0 bottom-0 z-30 bg-sky-950 border-r border-slate-800 text-sky-300 font-extrabold text-xs sm:text-sm py-2.5 px-3">
+                  <tr className="bg-emerald-600 font-bold border-t-2 border-emerald-700 sticky bottom-0 z-20 shadow-md">
+                    <td className="sticky left-0 bottom-0 z-30 bg-emerald-600 border-r border-emerald-500 text-white font-extrabold text-xs sm:text-sm py-2.5 px-3">
                       TOTAL
                     </td>
                     {members.map((mem) => (
                       <td
                         key={`total_${mem._id}`}
                         colSpan={2}
-                        className="text-center text-sky-300 text-sm sm:text-base font-extrabold py-2.5 bg-sky-950 border-r border-slate-800/60"
+                        className="text-center text-white text-sm sm:text-base font-extrabold py-2.5 bg-emerald-600 border-r border-emerald-500"
                       >
                         {getMemberTotal(mem._id)}
                       </td>
                     ))}
-                    <td className="text-center text-amber-300 text-sm sm:text-base font-extrabold py-2.5 bg-sky-950">
+                    <td className="text-center text-amber-200 text-sm sm:text-base font-extrabold py-2.5 bg-emerald-600">
                       {getGrandTotal()}
                     </td>
                   </tr>
@@ -691,17 +691,17 @@ export default function MealsPage() {
       {/* Summary Cards */}
       {members.length > 0 && (
         <div className="mt-6">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
             Member Monthly Meal Count
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {members.map((mem) => (
               <div key={mem._id} className="glass-card p-3 text-center">
-                <p className="text-xs text-slate-400 truncate">{mem.name}</p>
-                <p className="text-xl font-bold text-white mt-1">
+                <p className="text-xs text-slate-500 truncate">{mem.name}</p>
+                <p className="text-xl font-extrabold text-emerald-700 mt-1">
                   {getMemberTotal(mem._id)}
                 </p>
-                <p className="text-[10px] text-slate-500">meals</p>
+                <p className="text-[10px] text-slate-400">meals</p>
               </div>
             ))}
           </div>

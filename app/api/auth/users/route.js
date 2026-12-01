@@ -2,19 +2,23 @@ import { getDB } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { NextResponse } from "next/server";
 
-// Helper to verify if requester is super_admin
+// Helper to verify if requester is super_admin or admin
 function isSuperAdmin(authHeader) {
   return authHeader === "super_admin" || authHeader === "asif";
 }
 
-// GET all assigned managers / admins
-export async function GET(request) {
+function isAdminOrSuper(authHeader) {
+  return isSuperAdmin(authHeader) || authHeader === "admin";
+}
+
+// GET all active users / managers / members with login
+export async function GET() {
   try {
     const db = await getDB();
     const users = await db
       .collection("users")
       .find({ active: { $ne: false } })
-      .project({ password: 0 }) // omit password for security
+      .project({ password: 0 })
       .sort({ createdAt: -1 })
       .toArray();
 
@@ -37,7 +41,7 @@ export async function POST(request) {
 
     const db = await getDB();
     const body = await request.json();
-    const { username, password, name, role = "sub_manager", memberId } = body;
+    const { username, password, name, role = "sub_manager", memberId, permissions } = body;
 
     if (!username || !password) {
       return NextResponse.json(
@@ -48,7 +52,6 @@ export async function POST(request) {
 
     const cleanUser = username.trim().toLowerCase();
 
-    // Prevent overriding fixed super admin
     if (cleanUser === "asif") {
       return NextResponse.json(
         { error: "'asif' is reserved for Super Admin" },
@@ -56,18 +59,21 @@ export async function POST(request) {
       );
     }
 
-    // Check if user already exists
+    const allowedRoles = ["admin", "sub_manager", "member"];
+    const finalRole = allowedRoles.includes(role) ? role : "sub_manager";
+
     const existing = await db.collection("users").findOne({ username: cleanUser });
     if (existing) {
-      // Update existing
       await db.collection("users").updateOne(
         { _id: existing._id },
         {
           $set: {
             password,
             name: name || existing.name,
-            role,
+            role: finalRole,
+            status: "approved",
             memberId: memberId || existing.memberId || null,
+            ...(permissions ? { permissions } : {}),
             active: true,
             updatedAt: new Date(),
           },
@@ -76,21 +82,21 @@ export async function POST(request) {
       return NextResponse.json({ success: true, message: "User updated successfully" });
     }
 
-    // Insert new user
     const newUser = {
       username: cleanUser,
       password,
       name: name || cleanUser,
-      role: role === "admin" ? "admin" : "sub_manager",
+      role: finalRole,
+      status: "approved",
       memberId: memberId || null,
+      ...(permissions ? { permissions } : {}),
       active: true,
       createdAt: new Date(),
     };
 
     const result = await db.collection("users").insertOne(newUser);
 
-    // If linked to a member, update member's role flag too
-    if (memberId) {
+    if (memberId && ObjectId.isValid(memberId)) {
       try {
         await db.collection("members").updateOne(
           { _id: new ObjectId(memberId) },
@@ -108,6 +114,73 @@ export async function POST(request) {
       },
       { status: 201 }
     );
+  } catch (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+// PATCH dynamically update a user's role and/or granular permissions
+export async function PATCH(request) {
+  try {
+    const roleHeader = request.headers.get("x-user-role");
+    if (!isAdminOrSuper(roleHeader)) {
+      return NextResponse.json(
+        { error: "Only Admin or Super Admin can modify roles and permissions." },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json();
+    const { userId, role, permissions } = body;
+
+    if (!userId || !ObjectId.isValid(userId)) {
+      return NextResponse.json({ error: "Valid userId required" }, { status: 400 });
+    }
+
+    const db = await getDB();
+    const targetUser = await db.collection("users").findOne({ _id: new ObjectId(userId) });
+    if (!targetUser) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Only Super Admin can promote to admin or edit another admin
+    if ((role === "admin" || targetUser.role === "admin") && !isSuperAdmin(roleHeader)) {
+      return NextResponse.json(
+        { error: "Only Super Admin can assign or modify Admin role." },
+        { status: 403 }
+      );
+    }
+
+    const updateSet = { updatedAt: new Date() };
+    if (role && ["admin", "sub_manager", "member"].includes(role)) {
+      updateSet.role = role;
+    }
+    if (permissions && typeof permissions === "object") {
+      updateSet.permissions = {
+        canAccessAdminPanel: Boolean(permissions.canAccessAdminPanel),
+        canManageMeals: Boolean(permissions.canManageMeals),
+        canManageMembers: Boolean(permissions.canManageMembers),
+        canAddBajar: Boolean(permissions.canAddBajar),
+        canManageExpenses: Boolean(permissions.canManageExpenses),
+      };
+    }
+
+    await db.collection("users").updateOne(
+      { _id: targetUser._id },
+      { $set: updateSet }
+    );
+
+    if (updateSet.role && targetUser.memberId && ObjectId.isValid(targetUser.memberId)) {
+      await db.collection("members").updateOne(
+        { _id: new ObjectId(targetUser.memberId) },
+        { $set: { role: updateSet.role } }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: `Access updated for @${targetUser.username}`,
+    });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

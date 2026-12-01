@@ -1,12 +1,14 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
+import useSWR from "swr";
 import StatsCard from "@/components/StatsCard";
 import AddMemberModal from "@/components/AddMemberModal";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { getMonthName, formatCurrency } from "@/lib/utils";
 import { useMonth } from "@/context/MonthContext";
 import { useAuth } from "@/context/AuthContext";
+import { fetcher, swrConfig } from "@/lib/fetcher";
 
 const quickLinks = [
   {
@@ -43,11 +45,13 @@ const quickLinks = [
     title: "Admin Panel",
     desc: "Manage & assign roles",
     color: "from-slate-500/10 to-gray-500/5 border-slate-500/20",
+    adminLink: true,
   },
 ];
 
 export default function Dashboard() {
-  const { canManageMembersAndMeals, openLoginModal } = useAuth();
+  const { isLoggedIn, canManageMembers, canAccessAdminPanel, openLoginModal } =
+    useAuth();
   const {
     selectedMonth,
     setSelectedMonth,
@@ -59,38 +63,46 @@ export default function Dashboard() {
     refreshHistory,
   } = useMonth();
 
-  const [members, setMembers] = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: membersData,
+    isLoading: membersLoading,
+    mutate: mutateMembers,
+  } = useSWR("/api/members", fetcher, swrConfig);
+
+  const {
+    data: summaryData,
+    isLoading: summaryLoading,
+    mutate: mutateSummary,
+  } = useSWR(`/api/summary?month=${selectedMonth}`, fetcher, swrConfig);
+
+  const { data: flatExpData } = useSWR(
+    `/api/flat-expenses?month=${selectedMonth}`,
+    fetcher,
+    swrConfig
+  );
+
+  const members = useMemo(
+    () => (Array.isArray(membersData) ? membersData : []),
+    [membersData]
+  );
+  const summary = summaryData && !summaryData.error ? summaryData : null;
+
+  const totalFlatBills = useMemo(() => {
+    if (!Array.isArray(flatExpData)) return 0;
+    return flatExpData.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  }, [flatExpData]);
+
+  const visibleQuickLinks = useMemo(
+    () =>
+      quickLinks.filter((link) => {
+        if (!link.adminLink) return true;
+        if (!isLoggedIn) return true;
+        return canAccessAdminPanel;
+      }),
+    [isLoggedIn, canAccessAdminPanel]
+  );
+
   const [showAddMember, setShowAddMember] = useState(false);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [membersRes, summaryRes] = await Promise.allSettled([
-        fetch("/api/members"),
-        fetch(`/api/summary?month=${selectedMonth}`),
-      ]);
-
-      if (membersRes.status === "fulfilled" && membersRes.value.ok) {
-        const membersData = await membersRes.value.json();
-        setMembers(Array.isArray(membersData) ? membersData : []);
-      }
-
-      if (summaryRes.status === "fulfilled" && summaryRes.value.ok) {
-        const summaryData = await summaryRes.value.json();
-        setSummary(summaryData && !summaryData.error ? summaryData : null);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedMonth]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
 
   async function handleAddMember(data) {
     const res = await fetch("/api/members", {
@@ -99,12 +111,14 @@ export default function Dashboard() {
       body: JSON.stringify(data),
     });
     if (res.ok) {
-      fetchData();
+      await Promise.all([mutateMembers(), mutateSummary()]);
       refreshHistory();
     }
   }
 
-  if (loading) return <LoadingSpinner text="Loading dashboard..." />;
+  if ((membersLoading && !membersData) || (summaryLoading && !summaryData)) {
+    return <LoadingSpinner text="Loading dashboard..." />;
+  }
 
   return (
     <div className="page-container">
@@ -125,34 +139,36 @@ export default function Dashboard() {
         </div>
 
         {/* Month Shift Controls */}
-        <div className="flex items-center gap-2 bg-base-200/80 p-1.5 rounded-2xl border border-slate-700/80 shadow-md">
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2 bg-base-200/80 p-1.5 rounded-2xl border border-slate-700/80 shadow-md w-full md:w-auto">
           <button
             onClick={prevMonth}
-            className="btn btn-ghost btn-xs text-slate-300 hover:text-white px-2.5 h-8"
+            className="btn btn-ghost btn-xs text-slate-300 hover:text-white px-2 h-8"
             title="Previous Month"
           >
-            ◀ Prev Month
+            <span>◀</span>
+            <span className="hidden sm:inline">Prev Month</span>
           </button>
 
           <input
             type="month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="input input-bordered input-xs bg-base-100/80 border-slate-700 text-xs font-bold text-sky-300 text-center h-8"
+            className="input input-bordered input-xs bg-base-100/80 border-slate-700 text-xs font-bold text-sky-300 text-center h-8 flex-1 sm:flex-none min-w-[125px]"
           />
 
           <button
             onClick={nextMonth}
-            className="btn btn-ghost btn-xs text-slate-300 hover:text-white px-2.5 h-8"
+            className="btn btn-ghost btn-xs text-slate-300 hover:text-white px-2 h-8"
             title="Next Month"
           >
-            Next Month ▶
+            <span className="hidden sm:inline">Next Month</span>
+            <span>▶</span>
           </button>
 
           {!isCurrentMonth && (
             <button
               onClick={resetToCurrentMonth}
-              className="btn btn-primary btn-xs text-[11px] h-8 px-2.5"
+              className="btn btn-primary btn-xs text-[11px] h-8 px-2.5 w-full sm:w-auto"
             >
               Current Month
             </button>
@@ -202,7 +218,7 @@ export default function Dashboard() {
             </h2>
             <button
               onClick={() => {
-                if (!canManageMembersAndMeals) {
+                if (!canManageMembers) {
                   openLoginModal();
                 } else {
                   setShowAddMember(true);
@@ -248,14 +264,14 @@ export default function Dashboard() {
           <h2 className="font-semibold text-white mb-3 flex items-center gap-2 text-sm sm:text-base">
             <span>🚀</span> Quick Actions
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 stagger-children">
-            {quickLinks.map((link) => (
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 stagger-children">
+            {visibleQuickLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`glass-card p-4 bg-gradient-to-br ${link.color} border group block transition-all hover:scale-[1.02]`}
+                className={`glass-card p-3.5 sm:p-4 bg-gradient-to-br ${link.color} border group block transition-all hover:scale-[1.02]`}
               >
-                <span className="text-2xl mb-2 block group-hover:scale-110 transition-transform duration-200">
+                <span className="text-xl sm:text-2xl mb-1.5 sm:mb-2 block group-hover:scale-110 transition-transform duration-200">
                   {link.icon}
                 </span>
                 <h3 className="font-semibold text-white text-xs sm:text-sm mb-0.5">
@@ -264,6 +280,32 @@ export default function Dashboard() {
                 <p className="text-[11px] text-slate-400">{link.desc}</p>
               </Link>
             ))}
+          </div>
+
+          {/* Flat Bills Quick Snapshot */}
+          <div className="mt-3 glass-card p-3.5 sm:p-4 border-pink-500/20 bg-gradient-to-r from-pink-500/10 via-slate-900/60 to-purple-500/10 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="text-xl">🏢</span>
+              <div>
+                <p className="text-xs font-semibold text-white">
+                  {getMonthName(selectedMonth)} Flat Bills
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  Per person share:{" "}
+                  <span className="text-pink-300 font-bold">
+                    {formatCurrency(members.length > 0 ? totalFlatBills / members.length : 0)}
+                  </span>
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-base sm:text-lg font-extrabold text-pink-400">
+                {formatCurrency(totalFlatBills)}
+              </span>
+              <Link href="/flat-expenses" className="btn btn-xs btn-ghost border border-pink-500/30 text-pink-300">
+                Manage →
+              </Link>
+            </div>
           </div>
         </div>
       </div>

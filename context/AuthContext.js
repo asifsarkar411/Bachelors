@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
 
 const AuthContext = createContext();
 
@@ -9,21 +9,57 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [authModalTab, setAuthModalTab] = useState("signin"); // "signin" | "signup"
+  const [authModalTab, setAuthModalTab] = useState("signin"); // "signin" | "signup" | "reset"
 
-  useEffect(() => {
+  const refreshSession = useCallback(async (sessionUser) => {
+    const target = sessionUser;
+    if (!target || (!target.username && !target.id)) return;
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setUser(parsed);
+      const res = await fetch("/api/auth/me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: target.id,
+          username: target.username,
+          role: target.role,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.deactivated) {
+          setUser(null);
+          localStorage.removeItem(STORAGE_KEY);
+        } else if (data.user) {
+          setUser(data.user);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data.user));
+        }
       }
-    } catch (e) {
-      console.warn("Failed to load auth state", e);
-    } finally {
-      setLoading(false);
+    } catch {
+      // Keep local session if offline
     }
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          setUser(parsed);
+          refreshSession(parsed);
+        }
+      } catch (e) {
+        console.warn("Failed to load auth state", e);
+      } finally {
+        setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [refreshSession]);
 
   async function login(username, password) {
     try {
@@ -79,7 +115,9 @@ export function AuthProvider({ children }) {
   }
 
   const isSuperAdmin =
-    user?.role === "super_admin" || user?.username?.toLowerCase() === "asif";
+    user?.role === "super_admin" ||
+    user?.isSuperAdmin === true ||
+    user?.username?.toLowerCase() === "asif";
   const isAdmin = isSuperAdmin || user?.role === "admin";
   const isSubManager = user?.role === "sub_manager";
   const isMember = user?.role === "member";
@@ -87,11 +125,37 @@ export function AuthProvider({ children }) {
     user?.status === "approved" || isMember || isSuperAdmin || isAdmin || isSubManager;
   const isAdminOrManager = isSuperAdmin || isAdmin || isSubManager;
 
-  // STRICT REQUIREMENT: Only Admin and Super Admin can add member and edit meal
-  const canManageMembersAndMeals = isSuperAdmin || isAdmin;
+  const customPerms = user?.permissions;
 
-  // STRICT REQUIREMENT: Only approved flat members, managers, and Super Admin can add to Bajar list
-  const canAddBajar = !!user && (isSuperAdmin || isAdmin || isSubManager || user?.status === "approved" || isMember);
+  // Dynamic permission flags (custom permissions override role defaults when set)
+  const canAccessAdminPanel =
+    !!user &&
+    (isSuperAdmin ||
+      (customPerms ? Boolean(customPerms.canAccessAdminPanel) : isAdmin || isSubManager));
+
+  const canManageMeals =
+    !!user &&
+    (isSuperAdmin ||
+      (customPerms ? Boolean(customPerms.canManageMeals) : isAdmin));
+
+  const canManageMembers =
+    !!user &&
+    (isSuperAdmin ||
+      (customPerms ? Boolean(customPerms.canManageMembers) : isAdmin));
+
+  const canManageMembersAndMeals = canManageMeals || canManageMembers;
+
+  const canAddBajar =
+    !!user &&
+    (isSuperAdmin ||
+      (customPerms
+        ? Boolean(customPerms.canAddBajar)
+        : isAdmin || isSubManager || user?.status === "approved" || isMember));
+
+  const canManageExpenses =
+    !!user &&
+    (isSuperAdmin ||
+      (customPerms ? Boolean(customPerms.canManageExpenses) : true));
 
   function openLoginModal(tab = "signin") {
     setAuthModalTab(tab);
@@ -115,11 +179,16 @@ export function AuthProvider({ children }) {
         isMember,
         isApprovedMember,
         isAdminOrManager,
+        canAccessAdminPanel,
+        canManageMeals,
+        canManageMembers,
         canManageMembersAndMeals,
         canAddBajar,
+        canManageExpenses,
         login,
         register,
         logout,
+        refreshSession: () => refreshSession(user),
         updateUserSession,
         isLoginModalOpen,
         setIsLoginModalOpen,

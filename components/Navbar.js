@@ -5,18 +5,19 @@ import { useAuth } from "@/context/AuthContext";
 import { useMonth } from "@/context/MonthContext";
 import { getMonthName } from "@/lib/utils";
 
-const navLinks = [
-  { href: "/", label: "Dashboard", icon: "🏠" },
-  { href: "/meals", label: "Meal Count", icon: "🍽️" },
-  { href: "/bajar", label: "Bajar List", icon: "🛒" },
-  { href: "/summary", label: "Summary", icon: "📊" },
-  { href: "/flat-expenses", label: "Flat Expenses", icon: "🏢" },
-  { href: "/admin", label: "Admin Panel", icon: "⚙️" },
+const baseNavLinks = [
+  { href: "/", label: "Dashboard", shortLabel: "Home", icon: "🏠" },
+  { href: "/meals", label: "Meal Count", shortLabel: "Meals", icon: "🍽️" },
+  { href: "/bajar", label: "Bajar List", shortLabel: "Bajar", icon: "🛒" },
+  { href: "/summary", label: "Summary", shortLabel: "Summary", icon: "📊" },
+  { href: "/flat-expenses", label: "Flat Expenses", shortLabel: "Bills", icon: "🏢" },
+  { href: "/admin", label: "Admin Panel", shortLabel: "Admin", icon: "⚙️", adminLink: true },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { user, isLoggedIn, isSuperAdmin, logout, openLoginModal } = useAuth();
+  const { user, isLoggedIn, isSuperAdmin, canAccessAdminPanel, logout, openLoginModal } =
+    useAuth();
   const {
     selectedMonth,
     setSelectedMonth,
@@ -26,6 +27,13 @@ export default function Navbar() {
     isCurrentMonth,
   } = useMonth();
 
+  // Dynamic nav links: hide Admin Panel for logged-in regular members without admin panel access
+  const visibleNavLinks = baseNavLinks.filter((link) => {
+    if (!link.adminLink) return true;
+    if (!isLoggedIn) return true; // Allows admins to reach login screen
+    return canAccessAdminPanel;
+  });
+
   function closeDrawer() {
     const drawer = document.getElementById("mobile-drawer");
     if (drawer) drawer.checked = false;
@@ -33,21 +41,21 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Desktop & Mobile Navbar */}
-      <nav className="sticky top-0 z-50 glass-card !rounded-none border-x-0 border-t-0 bg-slate-900/85 backdrop-blur-md">
+      {/* Desktop & Mobile Top Navbar */}
+      <nav className="sticky top-0 z-50 bg-slate-900/95 border-b border-slate-800/80 shadow-md">
         <div className="max-w-[1400px] mx-auto px-3 sm:px-4">
-          <div className="flex items-center justify-between h-16 gap-2">
+          <div className="flex items-center justify-between h-14 sm:h-16 gap-2">
             {/* Left: Logo */}
             <Link href="/" className="flex items-center gap-2 group shrink-0">
-              <span className="text-2xl transform group-hover:scale-110 transition-transform">
+              <span className="text-xl sm:text-2xl transform group-hover:scale-110 transition-transform">
                 🍛
               </span>
               <div>
-                <span className="font-bold text-base sm:text-lg gradient-text tracking-tight block leading-tight">
+                <span className="font-bold text-sm sm:text-lg gradient-text tracking-tight block leading-tight">
                   Bachelor Flat
                 </span>
                 <span className="text-[10px] text-slate-400 block sm:hidden font-medium">
-                  Meal Manager
+                  {getMonthName(selectedMonth)}
                 </span>
               </div>
             </Link>
@@ -110,7 +118,7 @@ export default function Navbar() {
 
             {/* Desktop Navigation Links */}
             <div className="hidden xl:flex items-center gap-1">
-              {navLinks.map((link) => {
+              {visibleNavLinks.map((link) => {
                 const isActive = pathname === link.href;
                 return (
                   <Link
@@ -160,7 +168,7 @@ export default function Navbar() {
                   {/* Logout Button */}
                   <button
                     onClick={logout}
-                    className="btn btn-ghost btn-sm text-xs text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 border border-rose-500/20 px-2.5"
+                    className="btn btn-ghost btn-xs sm:btn-sm text-xs text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 border border-rose-500/20 px-2 sm:px-2.5"
                     title="Logout"
                   >
                     <span className="hidden sm:inline">Sign Out</span>
@@ -169,19 +177,17 @@ export default function Navbar() {
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  {/* Sign In Button */}
                   <button
                     onClick={() => openLoginModal("signin")}
-                    className="btn btn-ghost btn-sm text-xs font-semibold px-2.5 sm:px-3 text-slate-300 hover:text-white border border-slate-700/80 hover:bg-slate-800 flex items-center gap-1"
+                    className="btn btn-ghost btn-xs sm:btn-sm text-xs font-semibold px-2 sm:px-3 text-slate-300 hover:text-white border border-slate-700/80 hover:bg-slate-800 flex items-center gap-1"
                   >
                     <span>🔐</span>
                     <span>Sign In</span>
                   </button>
 
-                  {/* Sign Up / Join Flat Button */}
                   <button
                     onClick={() => openLoginModal("signup")}
-                    className="btn btn-primary btn-sm text-xs font-semibold px-2.5 sm:px-3 shadow-md shadow-sky-500/20 bg-gradient-to-r from-sky-500 to-purple-600 border-0 flex items-center gap-1"
+                    className="btn btn-primary btn-xs sm:btn-sm text-xs font-semibold px-2 sm:px-3 shadow-md shadow-sky-500/20 bg-gradient-to-r from-sky-500 to-purple-600 border-0 flex items-center gap-1"
                   >
                     <span>✍️</span>
                     <span className="hidden sm:inline">Join Flat</span>
@@ -191,7 +197,7 @@ export default function Navbar() {
               )}
 
               {/* Mobile Drawer Hamburger */}
-              <div className="xl:hidden ml-1">
+              <div className="xl:hidden ml-0.5">
                 <label
                   htmlFor="mobile-drawer"
                   className="btn btn-ghost btn-sm btn-circle text-slate-300 hover:bg-slate-800"
@@ -220,13 +226,11 @@ export default function Navbar() {
       {/* Mobile Drawer Menu */}
       <input id="mobile-drawer" type="checkbox" className="hidden peer" />
       <div className="fixed inset-0 z-[100] hidden peer-checked:flex xl:hidden">
-        {/* Backdrop */}
         <label
           htmlFor="mobile-drawer"
-          className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/75"
         />
 
-        {/* Drawer Content */}
         <div className="relative w-80 max-w-[85vw] bg-base-200 h-full overflow-y-auto animate-slide-in-left shadow-2xl border-r border-slate-800 flex flex-col justify-between">
           <div>
             {/* Drawer Header */}
@@ -321,8 +325,12 @@ export default function Navbar() {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <div>
-                        <p className="text-xs text-slate-200 font-semibold">Bachelor Flat Member</p>
-                        <p className="text-[10px] text-slate-400">Sign in or request flat access</p>
+                        <p className="text-xs text-slate-200 font-semibold">
+                          Bachelor Flat Member
+                        </p>
+                        <p className="text-[10px] text-slate-400">
+                          Sign in or request flat access
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -350,9 +358,9 @@ export default function Navbar() {
               </div>
             </div>
 
-            {/* Navigation Links - Automatically closes drawer on click */}
+            {/* Navigation Links */}
             <div className="p-3 flex flex-col gap-1.5">
-              {navLinks.map((link) => {
+              {visibleNavLinks.map((link) => {
                 const isActive = pathname === link.href;
                 return (
                   <Link
@@ -373,7 +381,6 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Drawer Footer Developer Credit */}
           <div className="p-4 border-t border-slate-800 bg-base-300/30 text-center">
             <p className="text-[10px] text-slate-500 uppercase tracking-wider">
               Developed by
@@ -384,6 +391,30 @@ export default function Navbar() {
           </div>
         </div>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-slate-900/95 border-t border-slate-800 px-1 py-1.5 flex items-center justify-around shadow-2xl"
+      >
+        {visibleNavLinks.slice(0, 5).map((link) => {
+          const isActive = pathname === link.href;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[10px] font-medium transition ${
+                isActive
+                  ? "text-sky-400 bg-sky-500/10 font-bold"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <span className="text-base leading-none mb-0.5">{link.icon}</span>
+              <span>{link.shortLabel}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </>
   );
 }

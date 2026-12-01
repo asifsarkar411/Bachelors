@@ -1,9 +1,11 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useMemo } from "react";
+import useSWR from "swr";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { getCurrentMonth, getMonthName, formatCurrency } from "@/lib/utils";
+import { getMonthName, formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useMonth } from "@/context/MonthContext";
+import { fetcher, swrConfig } from "@/lib/fetcher";
 
 const CATEGORIES = [
   { key: "rent", label: "Flat Rent", icon: "🏠" },
@@ -15,60 +17,58 @@ const CATEGORIES = [
 ];
 
 export default function FlatExpensesPage() {
-  const { isLoggedIn, openLoginModal } = useAuth();
+  const { isLoggedIn, canManageExpenses, openLoginModal } = useAuth();
   const { selectedMonth, setSelectedMonth } = useMonth();
 
-  const [expenses, setExpenses] = useState({});
-  const [members, setMembers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: expData,
+    isLoading: expLoading,
+    mutate: mutateExp,
+  } = useSWR(`/api/flat-expenses?month=${selectedMonth}`, fetcher, swrConfig);
+
+  const { data: membersData, isLoading: membersLoading } = useSWR(
+    "/api/members",
+    fetcher,
+    swrConfig
+  );
+
+  const members = useMemo(
+    () => (Array.isArray(membersData) ? membersData : []),
+    [membersData]
+  );
+
+  const serverExpenses = useMemo(() => {
+    const map = {};
+    CATEGORIES.forEach((c) => (map[c.key] = 0));
+    if (Array.isArray(expData)) {
+      expData.forEach((e) => {
+        map[e.category] = Number(e.amount) || 0;
+      });
+    }
+    return map;
+  }, [expData]);
+
+  const [draftsByMonth, setDraftsByMonth] = useState({});
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [expRes, membersRes] = await Promise.allSettled([
-        fetch(`/api/flat-expenses?month=${selectedMonth}`),
-        fetch("/api/members"),
-      ]);
-
-      if (membersRes.status === "fulfilled" && membersRes.value.ok) {
-        const membersData = await membersRes.value.json();
-        setMembers(Array.isArray(membersData) ? membersData : []);
-      }
-
-      // Build map
-      const map = {};
-      CATEGORIES.forEach((c) => (map[c.key] = 0));
-      if (expRes.status === "fulfilled" && expRes.value.ok) {
-        const expData = await expRes.value.json();
-        if (Array.isArray(expData)) {
-          expData.forEach((e) => {
-            map[e.category] = Number(e.amount) || 0;
-          });
-        }
-      }
-      setExpenses(map);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedMonth]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const expenses = useMemo(
+    () => ({ ...serverExpenses, ...(draftsByMonth[selectedMonth] || {}) }),
+    [serverExpenses, draftsByMonth, selectedMonth]
+  );
 
   function handleChange(category, value) {
-    setExpenses((prev) => ({
+    setDraftsByMonth((prev) => ({
       ...prev,
-      [category]: Number(value) || 0,
+      [selectedMonth]: {
+        ...(prev[selectedMonth] || {}),
+        [category]: Number(value) || 0,
+      },
     }));
   }
 
   async function saveAll() {
-    if (!isLoggedIn) {
+    if (!isLoggedIn || !canManageExpenses) {
       openLoginModal();
       return;
     }
@@ -76,13 +76,18 @@ export default function FlatExpensesPage() {
     setSaving(true);
     setSaveMsg("");
     try {
-      for (const [category, amount] of Object.entries(expenses)) {
-        await fetch("/api/flat-expenses", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ month: selectedMonth, category, amount }),
-        });
-      }
+      const res = await fetch("/api/flat-expenses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ month: selectedMonth, expenses }),
+      });
+      if (!res.ok) throw new Error("Failed to save expenses");
+      await mutateExp();
+      setDraftsByMonth((prev) => {
+        const next = { ...prev };
+        delete next[selectedMonth];
+        return next;
+      });
       setSaveMsg("✅ Flat expenses saved successfully!");
       setTimeout(() => setSaveMsg(""), 3000);
     } catch (err) {
@@ -99,7 +104,9 @@ export default function FlatExpensesPage() {
   const memberCount = members.length || 1;
   const perPerson = totalExpenses / memberCount;
 
-  if (loading) return <LoadingSpinner text="Loading flat expenses..." />;
+  if ((expLoading && !expData) || (membersLoading && !membersData)) {
+    return <LoadingSpinner text="Loading flat expenses..." />;
+  }
 
   return (
     <div className="page-container">

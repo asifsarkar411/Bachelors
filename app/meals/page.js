@@ -1,85 +1,132 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useMemo } from "react";
+import useSWR from "swr";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { getMonthName, getDaysInMonth } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useMonth } from "@/context/MonthContext";
+import { fetcher, swrConfig } from "@/lib/fetcher";
+
+function getLocalTodayStr() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getLocalWeekday(dateStr) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short" });
+}
 
 export default function MealsPage() {
-  const { isLoggedIn, canManageMembersAndMeals, openLoginModal } = useAuth();
+  const { canManageMeals, openLoginModal } = useAuth();
   const { selectedMonth, setSelectedMonth } = useMonth();
 
-  const [members, setMembers] = useState([]);
-  const [meals, setMeals] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [saveMsg, setSaveMsg] = useState("");
+  const { data: membersData, isLoading: membersLoading } = useSWR(
+    "/api/members",
+    fetcher,
+    swrConfig
+  );
+  const {
+    data: mealsData,
+    isLoading: mealsLoading,
+    mutate: mutateMeals,
+  } = useSWR(`/api/meals?month=${selectedMonth}`, fetcher, swrConfig);
 
+  const members = useMemo(
+    () => (Array.isArray(membersData) ? membersData : []),
+    [membersData]
+  );
+
+  const serverMeals = useMemo(() => {
+    const mealsMap = {};
+    if (Array.isArray(mealsData)) {
+      mealsData.forEach((ml) => {
+        mealsMap[`${ml.date}_${ml.memberId}`] = {
+          dayMeal: Number(ml.dayMeal) || 0,
+          nightMeal: Number(ml.nightMeal) || 0,
+        };
+      });
+    }
+    return mealsMap;
+  }, [mealsData]);
+
+  const [editedMealsByMonth, setEditedMealsByMonth] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState({ type: "", text: "" });
+  const [viewMode, setViewMode] = useState("auto"); // "auto" | "day" | "sheet"
+
+  const todayStr = useMemo(() => getLocalTodayStr(), []);
   const [year, m] = selectedMonth.split("-").map(Number);
   const daysInMonth = getDaysInMonth(year, m);
-  const dates = Array.from({ length: daysInMonth }, (_, i) => {
-    const day = String(i + 1).padStart(2, "0");
-    return `${selectedMonth}-${day}`;
-  });
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [membersRes, mealsRes] = await Promise.allSettled([
-        fetch("/api/members"),
-        fetch(`/api/meals?month=${selectedMonth}`),
-      ]);
+  const dates = useMemo(
+    () =>
+      Array.from({ length: daysInMonth }, (_, i) => {
+        const day = String(i + 1).padStart(2, "0");
+        return `${selectedMonth}-${day}`;
+      }),
+    [selectedMonth, daysInMonth]
+  );
 
-      if (membersRes.status === "fulfilled" && membersRes.value.ok) {
-        const membersData = await membersRes.value.json();
-        setMembers(Array.isArray(membersData) ? membersData : []);
-      }
+  const [selectedDayOverride, setSelectedDayOverride] = useState(null);
+  const activeDate =
+    selectedDayOverride && selectedDayOverride.startsWith(selectedMonth)
+      ? selectedDayOverride
+      : todayStr.startsWith(selectedMonth)
+      ? todayStr
+      : `${selectedMonth}-01`;
+  const setActiveDate = (d) => setSelectedDayOverride(d);
 
-      // Build meals lookup: { "date_memberId": { dayMeal, nightMeal } }
-      const mealsMap = {};
-      if (mealsRes.status === "fulfilled" && mealsRes.value.ok) {
-        const mealsData = await mealsRes.value.json();
-        if (Array.isArray(mealsData)) {
-          mealsData.forEach((ml) => {
-            mealsMap[`${ml.date}_${ml.memberId}`] = {
-              dayMeal: ml.dayMeal || 0,
-              nightMeal: ml.nightMeal || 0,
-            };
-          });
-        }
-      }
-      setMeals(mealsMap);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedMonth]);
+  const editedMeals = useMemo(
+    () => editedMealsByMonth[selectedMonth] || {},
+    [editedMealsByMonth, selectedMonth]
+  );
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const dirtyKeys = useMemo(
+    () => new Set(Object.keys(editedMeals)),
+    [editedMeals]
+  );
+
+  const meals = useMemo(
+    () => ({ ...serverMeals, ...editedMeals }),
+    [serverMeals, editedMeals]
+  );
 
   function getMeal(date, memberId, type) {
     const key = `${date}_${memberId}`;
-    return meals[key]?.[type] || 0;
+    return meals[key]?.[type] ?? 0;
   }
 
   function setMeal(date, memberId, type, value) {
-    if (!canManageMembersAndMeals) {
+    if (!canManageMeals) {
       openLoginModal();
       return;
     }
+    const parsed = Math.max(0, Math.min(10, Number(value) || 0));
     const key = `${date}_${memberId}`;
-    setMeals((prev) => ({
-      ...prev,
-      [key]: {
-        ...prev[key],
-        dayMeal: prev[key]?.dayMeal || 0,
-        nightMeal: prev[key]?.nightMeal || 0,
-        [type]: Number(value) || 0,
-      },
-    }));
+    setEditedMealsByMonth((prev) => {
+      const monthEdits = prev[selectedMonth] || {};
+      const existing = monthEdits[key] || serverMeals[key] || { dayMeal: 0, nightMeal: 0 };
+      return {
+        ...prev,
+        [selectedMonth]: {
+          ...monthEdits,
+          [key]: {
+            ...existing,
+            [type]: parsed,
+          },
+        },
+      };
+    });
+  }
+
+  function stepMeal(date, memberId, type, delta) {
+    const current = getMeal(date, memberId, type);
+    const nextVal = Math.max(0, Math.min(10, Math.round((current + delta) * 2) / 2));
+    setMeal(date, memberId, type, nextVal);
   }
 
   function getMemberTotal(memberId) {
@@ -88,76 +135,122 @@ export default function MealsPage() {
       total += getMeal(date, memberId, "dayMeal");
       total += getMeal(date, memberId, "nightMeal");
     });
-    return total;
+    return Math.round(total * 100) / 100;
   }
 
   function getDayTotal(date) {
     let total = 0;
-    members.forEach((m) => {
-      total += getMeal(date, m._id, "dayMeal");
-      total += getMeal(date, m._id, "nightMeal");
+    members.forEach((mem) => {
+      total += getMeal(date, mem._id, "dayMeal");
+      total += getMeal(date, mem._id, "nightMeal");
     });
-    return total;
+    return Math.round(total * 100) / 100;
   }
 
   function getGrandTotal() {
-    return members.reduce((sum, m) => sum + getMemberTotal(m._id), 0);
+    return (
+      Math.round(
+        members.reduce((sum, mem) => sum + getMemberTotal(mem._id), 0) * 100
+      ) / 100
+    );
   }
 
   async function saveMeals() {
-    if (!canManageMembersAndMeals) {
+    if (!canManageMeals) {
       openLoginModal();
       return;
     }
 
     setSaving(true);
-    setSaveMsg("");
+    setSaveMsg({ type: "", text: "" });
     try {
-      // Save each date's meals
-      for (const date of dates) {
-        const mealsForDate = members
-          .map((m) => ({
-            memberId: m._id,
-            dayMeal: getMeal(date, m._id, "dayMeal"),
-            nightMeal: getMeal(date, m._id, "nightMeal"),
-          }))
-          .filter((ml) => ml.dayMeal > 0 || ml.nightMeal > 0);
+      // Collect all dirty cells (including cells edited back to 0!)
+      // If nothing is dirty, save all non-zero cells as a full sync
+      const keysToSave =
+        dirtyKeys.size > 0
+          ? Array.from(dirtyKeys)
+          : Object.keys(meals).filter(
+              (k) => (meals[k]?.dayMeal || 0) > 0 || (meals[k]?.nightMeal || 0) > 0
+            );
 
-        if (mealsForDate.length > 0) {
-          await fetch("/api/meals", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ date, meals: mealsForDate }),
-          });
-        }
+      const entries = keysToSave.map((key) => {
+        const [date, memberId] = key.split("_");
+        return {
+          date,
+          memberId,
+          dayMeal: meals[key]?.dayMeal ?? 0,
+          nightMeal: meals[key]?.nightMeal ?? 0,
+        };
+      });
+
+      if (entries.length === 0) {
+        setSaveMsg({ type: "info", text: "ℹ️ No changes to save." });
+        setTimeout(() => setSaveMsg({ type: "", text: "" }), 2500);
+        setSaving(false);
+        return;
       }
-      setSaveMsg("✅ Saved successfully!");
-      setTimeout(() => setSaveMsg(""), 3000);
+
+      const res = await fetch("/api/meals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to save meals");
+      }
+
+      setEditedMealsByMonth((prev) => {
+        const next = { ...prev };
+        delete next[selectedMonth];
+        return next;
+      });
+      await mutateMeals();
+      setSaveMsg({
+        type: "success",
+        text: `✅ Saved ${entries.length} meal record(s) successfully!`,
+      });
+      setTimeout(() => setSaveMsg({ type: "", text: "" }), 3500);
     } catch (err) {
-      setSaveMsg("❌ Error saving");
+      setSaveMsg({ type: "error", text: `❌ ${err.message || "Error saving"}` });
       console.error(err);
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   }
 
-  if (loading) return <LoadingSpinner text="Loading meal sheet..." />;
+  function shiftActiveDay(delta) {
+    const idx = dates.indexOf(activeDate);
+    if (idx === -1) return;
+    const nextIdx = Math.max(0, Math.min(dates.length - 1, idx + delta));
+    setActiveDate(dates[nextIdx]);
+  }
+
+  const isInitialLoading = (membersLoading && !membersData) || (mealsLoading && !mealsData);
+  if (isInitialLoading) return <LoadingSpinner text="Loading meal sheet..." />;
 
   return (
     <div className="page-container">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6 animate-fade-in-up">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-bold gradient-text">
               🍽️ Meal Count Sheet
             </h1>
-            {canManageMembersAndMeals ? (
+            {canManageMeals ? (
               <span className="badge badge-sm bg-green-500/20 text-green-300 border-green-500/40 text-[10px]">
-                ✍️ Admin Edit Enabled
+                ✍️ Edit Enabled
               </span>
             ) : (
               <span className="badge badge-sm bg-slate-800 text-slate-400 border-slate-700 text-[10px]">
                 🔒 View-Only
+              </span>
+            )}
+            {dirtyKeys.size > 0 && (
+              <span className="badge badge-sm bg-amber-500/20 text-amber-300 border-amber-500/40 text-[10px] animate-pulse">
+                ● {dirtyKeys.size} Unsaved
               </span>
             )}
           </div>
@@ -166,7 +259,7 @@ export default function MealsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <input
             type="month"
             value={selectedMonth}
@@ -174,22 +267,50 @@ export default function MealsPage() {
             className="input input-bordered input-sm bg-base-200 border-slate-700 text-xs sm:text-sm flex-1 sm:flex-none"
           />
 
-          {canManageMembersAndMeals ? (
+          {/* View Mode Toggle */}
+          <div className="flex items-center rounded-lg bg-base-200 border border-slate-700 p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode("day")}
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
+                viewMode === "day"
+                  ? "bg-sky-500/20 text-sky-300"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              📱 Day
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("sheet")}
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
+                viewMode === "sheet"
+                  ? "bg-sky-500/20 text-sky-300"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              📋 Sheet
+            </button>
+          </div>
+
+          {canManageMeals ? (
             <button
               onClick={saveMeals}
               disabled={saving}
-              className="btn btn-primary btn-sm gap-1.5 shadow-md shadow-sky-500/20 text-xs sm:text-sm flex-1 sm:flex-none font-semibold"
+              className={`btn btn-primary btn-sm gap-1.5 shadow-md shadow-sky-500/20 text-xs sm:text-sm flex-1 sm:flex-none font-semibold ${
+                dirtyKeys.size > 0 ? "ring-2 ring-amber-400/60" : ""
+              }`}
             >
               {saving ? (
                 <span className="loading loading-spinner loading-xs" />
               ) : (
                 "💾"
               )}{" "}
-              Save Sheet
+              Save{dirtyKeys.size > 0 ? ` (${dirtyKeys.size})` : " Sheet"}
             </button>
           ) : (
             <button
-              onClick={openLoginModal}
+              onClick={() => openLoginModal("signin")}
               className="btn btn-ghost btn-sm gap-1.5 border border-slate-700 text-slate-300 text-xs sm:text-sm flex-1 sm:flex-none hover:bg-slate-800"
             >
               <span>🔐</span> Admin Login to Edit
@@ -199,24 +320,32 @@ export default function MealsPage() {
       </div>
 
       {/* Permission Notice for non-admins */}
-      {!canManageMembersAndMeals && (
-        <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between gap-2 animate-fade-in">
+      {!canManageMeals && (
+        <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-fade-in">
           <div className="flex items-center gap-2">
             <span>ℹ️</span>
-            <span>Only Admin and Super Admin can edit meals. Normal members can view all meal history.</span>
+            <span>Only Admin, Super Admin, or authorized managers can edit meals.</span>
           </div>
           <button
-            onClick={openLoginModal}
-            className="btn btn-warning btn-xs text-[11px] shrink-0"
+            onClick={() => openLoginModal("signin")}
+            className="btn btn-warning btn-xs text-[11px] shrink-0 self-end sm:self-auto"
           >
             Admin Sign In
           </button>
         </div>
       )}
 
-      {saveMsg && (
-        <div className="mb-4 p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs sm:text-sm font-medium text-center animate-fade-in">
-          {saveMsg}
+      {saveMsg.text && (
+        <div
+          className={`mb-4 p-2.5 rounded-xl text-xs sm:text-sm font-medium text-center animate-fade-in ${
+            saveMsg.type === "error"
+              ? "bg-red-500/10 border border-red-500/30 text-red-300"
+              : saveMsg.type === "info"
+              ? "bg-slate-800 border border-slate-700 text-slate-300"
+              : "bg-green-500/10 border border-green-500/30 text-green-300"
+          }`}
+        >
+          {saveMsg.text}
         </div>
       )}
 
@@ -228,151 +357,329 @@ export default function MealsPage() {
           </p>
         </div>
       ) : (
-        <div className="glass-card overflow-hidden animate-fade-in-up border-slate-800">
-          <div className="overflow-x-auto overflow-y-auto max-h-[75vh] relative rounded-xl">
-            <table className="data-table border-collapse">
-              <thead className="sticky top-0 z-30 shadow-md">
-                <tr className="bg-slate-900 border-b border-slate-700">
-                  <th className="sticky left-0 top-0 z-40 bg-slate-900 min-w-[70px] py-2.5 px-3 border-r border-slate-700 text-left">
-                    <span className="font-extrabold text-xs uppercase tracking-wider text-slate-300">Date</span>
-                  </th>
-                  {members.map((m) => (
-                    <th
-                      key={m._id}
-                      colSpan={2}
-                      className="sticky top-0 z-30 bg-slate-900 p-2 border-r border-slate-800 text-center min-w-[110px]"
-                    >
-                      <div className="font-bold text-sky-300 text-xs sm:text-sm truncate max-w-[130px] mx-auto pb-1 flex items-center justify-center gap-1.5">
-                        <span className="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] flex items-center justify-center font-bold shrink-0">
-                          {m.name.charAt(0).toUpperCase()}
-                        </span>
-                        <span className="truncate">{m.name}</span>
-                      </div>
-                      <div className="flex border-t border-slate-700/80 rounded-md overflow-hidden bg-slate-950/80 mt-0.5">
-                        <span className="flex-1 text-center text-[10px] font-bold py-0.5 text-green-400 border-r border-slate-800">
-                          ☀️ Day
-                        </span>
-                        <span className="flex-1 text-center text-[10px] font-bold py-0.5 text-purple-400">
-                          🌙 Night
-                        </span>
-                      </div>
-                    </th>
-                  ))}
-                  <th className="sticky top-0 z-30 bg-slate-900 text-center min-w-[85px] py-2 px-3 border-slate-700">
-                    <span className="font-bold text-amber-300 text-xs uppercase tracking-wider block">Day Total</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {dates.map((date) => {
-                  const dayNum = parseInt(date.split("-")[2]);
-                  const dayName = new Date(date).toLocaleDateString("en-US", {
-                    weekday: "short",
-                  });
-                  const isToday =
-                    new Date().toISOString().split("T")[0] === date;
+        <>
+          {/* ================= MOBILE-FIRST DAY VIEW ================= */}
+          <div
+            className={`${
+              viewMode === "day"
+                ? "block"
+                : viewMode === "sheet"
+                ? "hidden"
+                : "block md:hidden"
+            } mb-6`}
+          >
+            {/* Date Picker Bar */}
+            <div className="glass-card p-3 mb-3 flex items-center justify-between gap-2 border-slate-800">
+              <button
+                type="button"
+                onClick={() => shiftActiveDay(-1)}
+                disabled={activeDate === dates[0]}
+                className="btn btn-ghost btn-sm px-2.5 text-slate-300 disabled:opacity-30"
+              >
+                ◀
+              </button>
 
-                  return (
-                    <tr
-                      key={date}
-                      className={isToday ? "bg-sky-500/5" : ""}
-                    >
-                      <td
-                        className={`sticky left-0 z-20 whitespace-nowrap py-2 px-3 border-r border-slate-800/80 ${
-                          isToday
-                            ? "bg-slate-900 border-l-2 border-sky-400 font-bold"
-                            : "bg-slate-900/95"
-                        } backdrop-blur-sm`}
-                      >
-                        <span className="font-semibold text-white text-xs sm:text-sm">
-                          {dayNum}
-                        </span>
-                        <span className="text-[10px] text-slate-400 ml-1">
-                          {dayName}
-                        </span>
-                      </td>
-                      {members.map((m) => (
-                        <td key={`${date}_${m._id}`} colSpan={2} className="!p-1 border-r border-slate-800/40">
-                          <div className="flex gap-1 justify-center">
-                            <input
-                              type="number"
-                              min="0"
-                              max="5"
-                              step="0.5"
-                              inputMode="decimal"
-                              readOnly={!canManageMembersAndMeals}
-                              value={getMeal(date, m._id, "dayMeal") || ""}
-                              onChange={(e) =>
-                                setMeal(date, m._id, "dayMeal", e.target.value)
-                              }
-                              onClick={() => {
-                                if (!canManageMembersAndMeals) openLoginModal();
-                              }}
-                              placeholder="0"
-                              className={`meal-input text-xs sm:text-sm ${
-                                !canManageMembersAndMeals
-                                  ? "cursor-pointer opacity-80"
-                                  : ""
-                              }`}
-                            />
-                            <input
-                              type="number"
-                              min="0"
-                              max="5"
-                              step="0.5"
-                              inputMode="decimal"
-                              readOnly={!canManageMembersAndMeals}
-                              value={getMeal(date, m._id, "nightMeal") || ""}
-                              onChange={(e) =>
-                                setMeal(
-                                  date,
-                                  m._id,
-                                  "nightMeal",
-                                  e.target.value
-                                )
-                              }
-                              onClick={() => {
-                                if (!canManageMembersAndMeals) openLoginModal();
-                              }}
-                              placeholder="0"
-                              className={`meal-input text-xs sm:text-sm ${
-                                !canManageMembersAndMeals
-                                  ? "cursor-pointer opacity-80"
-                                  : ""
-                              }`}
-                            />
-                          </div>
-                        </td>
-                      ))}
-                      <td className="text-center font-bold text-amber-300 text-xs sm:text-sm">
-                        {getDayTotal(date) || "-"}
-                      </td>
-                    </tr>
-                  );
-                })}
+              <div className="flex items-center gap-2 flex-1 justify-center">
+                <select
+                  value={activeDate}
+                  onChange={(e) => setActiveDate(e.target.value)}
+                  className="select select-bordered select-sm bg-base-100 border-slate-700 text-xs sm:text-sm font-bold text-white"
+                >
+                  {dates.map((d) => {
+                    const dayNum = parseInt(d.split("-")[2], 10);
+                    const isToday = d === todayStr;
+                    return (
+                      <option key={d} value={d}>
+                        {dayNum} {getLocalWeekday(d)} {isToday ? "(Today)" : ""} — Total:{" "}
+                        {getDayTotal(d)}
+                      </option>
+                    );
+                  })}
+                </select>
+                {todayStr.startsWith(selectedMonth) && activeDate !== todayStr && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveDate(todayStr)}
+                    className="btn btn-xs bg-sky-500/20 text-sky-300 border-sky-500/40"
+                  >
+                    Today
+                  </button>
+                )}
+              </div>
 
-                {/* Total Row */}
-                <tr className="bg-sky-950 font-bold border-t-2 border-sky-500/40 sticky bottom-0 z-20 shadow-lg">
-                  <td className="sticky left-0 bottom-0 z-30 bg-sky-950 border-r border-slate-800 text-sky-300 font-extrabold text-xs sm:text-sm py-2.5 px-3">
-                    TOTAL
-                  </td>
-                  {members.map((m) => (
-                    <td
-                      key={`total_${m._id}`}
-                      colSpan={2}
-                      className="text-center text-sky-300 text-sm sm:text-base font-extrabold py-2.5 bg-sky-950 border-r border-slate-800/60"
-                    >
-                      {getMemberTotal(m._id)}
-                    </td>
-                  ))}
-                  <td className="text-center text-amber-300 text-sm sm:text-base font-extrabold py-2.5 bg-sky-950">
-                    {getGrandTotal()}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+              <button
+                type="button"
+                onClick={() => shiftActiveDay(1)}
+                disabled={activeDate === dates[dates.length - 1]}
+                className="btn btn-ghost btn-sm px-2.5 text-slate-300 disabled:opacity-30"
+              >
+                ▶
+              </button>
+            </div>
+
+            {/* Member Cards for Active Day */}
+            <div className="space-y-2.5">
+              {members.map((mem) => {
+                const dayVal = getMeal(activeDate, mem._id, "dayMeal");
+                const nightVal = getMeal(activeDate, mem._id, "nightMeal");
+                return (
+                  <div
+                    key={mem._id}
+                    className="glass-card p-3.5 border-slate-800 flex flex-col gap-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                          {mem.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-white truncate">
+                            {mem.name}
+                          </p>
+                          <p className="text-[11px] text-slate-400">
+                            Month total: <span className="text-sky-300 font-semibold">{getMemberTotal(mem._id)}</span>
+                          </p>
+                        </div>
+                      </div>
+                      <span className="badge badge-sm bg-amber-500/15 text-amber-300 border-amber-500/30 font-bold">
+                        Day Sum: {dayVal + nightVal}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {/* Day Meal Stepper */}
+                      <div className="p-2 rounded-xl bg-base-100/70 border border-slate-800">
+                        <span className="text-[10px] font-bold text-green-400 uppercase block mb-1.5 text-center">
+                          ☀️ Day Meal
+                        </span>
+                        <div className="flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            onClick={() => stepMeal(activeDate, mem._id, "dayMeal", -0.5)}
+                            className="btn btn-xs btn-square bg-slate-800 hover:bg-slate-700 text-white border-slate-700"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min="0"
+                            max="10"
+                            step="0.5"
+                            inputMode="decimal"
+                            readOnly={!canManageMeals}
+                            value={dayVal}
+                            onChange={(e) =>
+                              setMeal(activeDate, mem._id, "dayMeal", e.target.value)
+                            }
+                            className="w-12 text-center bg-transparent text-sm font-bold text-white focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => stepMeal(activeDate, mem._id, "dayMeal", 0.5)}
+                            className="btn btn-xs btn-square bg-green-500/20 hover:bg-green-500/30 text-green-300 border-green-500/40"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Night Meal Stepper */}
+                      <div className="p-2 rounded-xl bg-base-100/70 border border-slate-800">
+                        <span className="text-[10px] font-bold text-purple-400 uppercase block mb-1.5 text-center">
+                          🌙 Night Meal
+                        </span>
+                        <div className="flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            onClick={() => stepMeal(activeDate, mem._id, "nightMeal", -0.5)}
+                            className="btn btn-xs btn-square bg-slate-800 hover:bg-slate-700 text-white border-slate-700"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min="0"
+                            max="10"
+                            step="0.5"
+                            inputMode="decimal"
+                            readOnly={!canManageMeals}
+                            value={nightVal}
+                            onChange={(e) =>
+                              setMeal(activeDate, mem._id, "nightMeal", e.target.value)
+                            }
+                            className="w-12 text-center bg-transparent text-sm font-bold text-white focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => stepMeal(activeDate, mem._id, "nightMeal", 0.5)}
+                            className="btn btn-xs btn-square bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border-purple-500/40"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+
+          {/* ================= FULL SHEET TABLE VIEW ================= */}
+          <div
+            className={`${
+              viewMode === "sheet"
+                ? "block"
+                : viewMode === "day"
+                ? "hidden"
+                : "hidden md:block"
+            } glass-card overflow-hidden animate-fade-in-up border-slate-800`}
+          >
+            <div className="overflow-x-auto overflow-y-auto max-h-[75vh] relative rounded-xl">
+              <table className="data-table border-collapse">
+                <thead className="sticky top-0 z-30 shadow-md">
+                  <tr className="bg-slate-900 border-b border-slate-700">
+                    <th className="sticky left-0 top-0 z-40 bg-slate-900 min-w-[75px] py-2.5 px-3 border-r border-slate-700 text-left">
+                      <span className="font-extrabold text-xs uppercase tracking-wider text-slate-300">
+                        Date
+                      </span>
+                    </th>
+                    {members.map((mem) => (
+                      <th
+                        key={mem._id}
+                        colSpan={2}
+                        className="sticky top-0 z-30 bg-slate-900 p-2 border-r border-slate-800 text-center min-w-[110px]"
+                      >
+                        <div className="font-bold text-sky-300 text-xs sm:text-sm truncate max-w-[130px] mx-auto pb-1 flex items-center justify-center gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] flex items-center justify-center font-bold shrink-0">
+                            {mem.name.charAt(0).toUpperCase()}
+                          </span>
+                          <span className="truncate">{mem.name}</span>
+                        </div>
+                        <div className="flex border-t border-slate-700/80 rounded-md overflow-hidden bg-slate-950/80 mt-0.5">
+                          <span className="flex-1 text-center text-[10px] font-bold py-0.5 text-green-400 border-r border-slate-800">
+                            ☀️ Day
+                          </span>
+                          <span className="flex-1 text-center text-[10px] font-bold py-0.5 text-purple-400">
+                            🌙 Night
+                          </span>
+                        </div>
+                      </th>
+                    ))}
+                    <th className="sticky top-0 z-30 bg-slate-900 text-center min-w-[85px] py-2 px-3 border-slate-700">
+                      <span className="font-bold text-amber-300 text-xs uppercase tracking-wider block">
+                        Day Total
+                      </span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dates.map((date) => {
+                    const dayNum = parseInt(date.split("-")[2], 10);
+                    const dayName = getLocalWeekday(date);
+                    const isToday = todayStr === date;
+
+                    return (
+                      <tr key={date} className={isToday ? "bg-sky-500/5" : ""}>
+                        <td
+                          className={`sticky left-0 z-20 whitespace-nowrap py-2 px-3 border-r border-slate-800/80 ${
+                            isToday
+                              ? "bg-slate-900 border-l-2 border-sky-400 font-bold"
+                              : "bg-slate-900/95"
+                          }`}
+                        >
+                          <span className="font-semibold text-white text-xs sm:text-sm">
+                            {dayNum}
+                          </span>
+                          <span className="text-[10px] text-slate-400 ml-1">
+                            {dayName}
+                          </span>
+                        </td>
+                        {members.map((mem) => {
+                          const dayVal = getMeal(date, mem._id, "dayMeal");
+                          const nightVal = getMeal(date, mem._id, "nightMeal");
+                          const isDirty = dirtyKeys.has(`${date}_${mem._id}`);
+                          return (
+                            <td
+                              key={`${date}_${mem._id}`}
+                              colSpan={2}
+                              className={`!p-1 border-r border-slate-800/40 ${
+                                isDirty ? "bg-amber-500/10" : ""
+                              }`}
+                            >
+                              <div className="flex gap-1 justify-center">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="10"
+                                  step="0.5"
+                                  inputMode="decimal"
+                                  readOnly={!canManageMeals}
+                                  value={dayVal === 0 ? "" : dayVal}
+                                  onChange={(e) =>
+                                    setMeal(date, mem._id, "dayMeal", e.target.value)
+                                  }
+                                  onClick={() => {
+                                    if (!canManageMeals) openLoginModal();
+                                  }}
+                                  placeholder="0"
+                                  className={`meal-input text-xs sm:text-sm ${
+                                    !canManageMeals ? "cursor-pointer opacity-80" : ""
+                                  }`}
+                                />
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="10"
+                                  step="0.5"
+                                  inputMode="decimal"
+                                  readOnly={!canManageMeals}
+                                  value={nightVal === 0 ? "" : nightVal}
+                                  onChange={(e) =>
+                                    setMeal(date, mem._id, "nightMeal", e.target.value)
+                                  }
+                                  onClick={() => {
+                                    if (!canManageMeals) openLoginModal();
+                                  }}
+                                  placeholder="0"
+                                  className={`meal-input text-xs sm:text-sm ${
+                                    !canManageMeals ? "cursor-pointer opacity-80" : ""
+                                  }`}
+                                />
+                              </div>
+                            </td>
+                          );
+                        })}
+                        <td className="text-center font-bold text-amber-300 text-xs sm:text-sm">
+                          {getDayTotal(date) || "-"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {/* Total Row */}
+                  <tr className="bg-sky-950 font-bold border-t-2 border-sky-500/40 sticky bottom-0 z-20 shadow-lg">
+                    <td className="sticky left-0 bottom-0 z-30 bg-sky-950 border-r border-slate-800 text-sky-300 font-extrabold text-xs sm:text-sm py-2.5 px-3">
+                      TOTAL
+                    </td>
+                    {members.map((mem) => (
+                      <td
+                        key={`total_${mem._id}`}
+                        colSpan={2}
+                        className="text-center text-sky-300 text-sm sm:text-base font-extrabold py-2.5 bg-sky-950 border-r border-slate-800/60"
+                      >
+                        {getMemberTotal(mem._id)}
+                      </td>
+                    ))}
+                    <td className="text-center text-amber-300 text-sm sm:text-base font-extrabold py-2.5 bg-sky-950">
+                      {getGrandTotal()}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
 
       {/* Summary Cards */}
@@ -381,12 +688,12 @@ export default function MealsPage() {
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
             Member Monthly Meal Count
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 stagger-children">
-            {members.map((m) => (
-              <div key={m._id} className="glass-card p-3 text-center">
-                <p className="text-xs text-slate-400 truncate">{m.name}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {members.map((mem) => (
+              <div key={mem._id} className="glass-card p-3 text-center">
+                <p className="text-xs text-slate-400 truncate">{mem.name}</p>
                 <p className="text-xl font-bold text-white mt-1">
-                  {getMemberTotal(m._id)}
+                  {getMemberTotal(mem._id)}
                 </p>
                 <p className="text-[10px] text-slate-500">meals</p>
               </div>

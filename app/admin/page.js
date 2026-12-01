@@ -11,7 +11,9 @@ export default function AdminPage() {
     user,
     isLoggedIn,
     isSuperAdmin,
-    isAdminOrManager,
+    isAdmin,
+    canAccessAdminPanel,
+    canManageMembers,
     openLoginModal,
     logout,
     updateUserSession,
@@ -22,6 +24,15 @@ export default function AdminPage() {
   const [members, setMembers] = useState([]);
   const [managers, setManagers] = useState([]);
   const [joinRequests, setJoinRequests] = useState([]);
+  const [resetRequests, setResetRequests] = useState([]);
+  const [resetDrafts, setResetDrafts] = useState({});
+  const [processingPwdReqId, setProcessingPwdReqId] = useState(null);
+  const [pwdActionMsg, setPwdActionMsg] = useState({ type: "", text: "" });
+  const [editingAccessUserId, setEditingAccessUserId] = useState(null);
+  const [accessDraft, setAccessDraft] = useState({ role: "member", permissions: {} });
+  const [savingAccess, setSavingAccess] = useState(false);
+  const [userResetTarget, setUserResetTarget] = useState(null);
+  const [userResetPassword, setUserResetPassword] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showAddMember, setShowAddMember] = useState(false);
@@ -43,7 +54,9 @@ export default function AdminPage() {
 
   // Account Settings: Username and Password change state
   const [currentPassword, setCurrentPassword] = useState("");
-  const [newUsername, setNewUsername] = useState(user?.username || "");
+  const [newUsernameOverride, setNewUsernameOverride] = useState(null);
+  const newUsername = newUsernameOverride ?? user?.username ?? "";
+  const setNewUsername = (val) => setNewUsernameOverride(val);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
@@ -51,21 +64,11 @@ export default function AdminPage() {
   const [settingsMsg, setSettingsMsg] = useState({ type: "", text: "" });
 
   // Data Reset State (Super Admin Only)
-  const [resetTargetMonth, setResetTargetMonth] = useState(selectedMonth);
+  const [resetMonthOverride, setResetMonthOverride] = useState(null);
+  const resetTargetMonth = resetMonthOverride ?? selectedMonth;
+  const setResetTargetMonth = (val) => setResetMonthOverride(val);
   const [resetting, setResetting] = useState(false);
   const [resetMsg, setResetMsg] = useState({ type: "", text: "" });
-
-  useEffect(() => {
-    if (user?.username) {
-      setNewUsername(user.username);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (selectedMonth) {
-      setResetTargetMonth(selectedMonth);
-    }
-  }, [selectedMonth]);
 
   const fetchData = useCallback(async (isSilent = false) => {
     if (!isSilent) setLoading(true);
@@ -75,12 +78,15 @@ export default function AdminPage() {
 
     try {
       // Robust error-isolated fetching for each individual API
-      const [membersRes, usersRes, requestsRes] = await Promise.allSettled([
+      const [membersRes, usersRes, requestsRes, resetReqRes] = await Promise.allSettled([
         fetch("/api/members"),
         fetch("/api/auth/users", {
           headers: { "x-user-role": userRole },
         }),
         fetch("/api/admin/requests", {
+          headers: { "x-user-role": userRole },
+        }),
+        fetch("/api/auth/reset-password", {
           headers: { "x-user-role": userRole },
         }),
       ]);
@@ -111,6 +117,15 @@ export default function AdminPage() {
           console.warn("Failed to parse requests data", e);
         }
       }
+
+      if (resetReqRes.status === "fulfilled" && resetReqRes.value.ok) {
+        try {
+          const resetData = await resetReqRes.value.json();
+          setResetRequests(Array.isArray(resetData) ? resetData : []);
+        } catch (e) {
+          console.warn("Failed to parse reset requests data", e);
+        }
+      }
     } catch (err) {
       console.error("Admin data loading error:", err);
     } finally {
@@ -120,7 +135,10 @@ export default function AdminPage() {
   }, [isSuperAdmin, user]);
 
   useEffect(() => {
-    fetchData();
+    const timer = setTimeout(() => {
+      fetchData();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchData]);
 
   // Handle Approve Member Join Request
@@ -436,6 +454,157 @@ export default function AdminPage() {
     setResetting(false);
   }
 
+  // Handle Approve/Dismiss Password Reset Request
+  async function handleApprovePwdReset(reqItem) {
+    const newPass = (resetDrafts[reqItem._id] || "").trim();
+    if (!newPass || newPass.length < 4) {
+      setPwdActionMsg({
+        type: "error",
+        text: "⚠️ Please enter a new password (min 4 characters) before resetting.",
+      });
+      return;
+    }
+
+    setProcessingPwdReqId(reqItem._id);
+    setPwdActionMsg({ type: "", text: "" });
+    try {
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+        },
+        body: JSON.stringify({
+          action: "admin_reset",
+          userId: reqItem.userId,
+          username: reqItem.username,
+          requestId: reqItem._id,
+          newPassword: newPass,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to reset password");
+
+      setPwdActionMsg({ type: "success", text: `✅ ${data.message}` });
+      setResetRequests((prev) => prev.filter((r) => r._id !== reqItem._id));
+      setResetDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[reqItem._id];
+        return copy;
+      });
+      setTimeout(() => setPwdActionMsg({ type: "", text: "" }), 5000);
+    } catch (err) {
+      setPwdActionMsg({ type: "error", text: `❌ ${err.message}` });
+    }
+    setProcessingPwdReqId(null);
+  }
+
+  async function handleDismissPwdReset(reqId) {
+    setProcessingPwdReqId(reqId);
+    try {
+      const res = await fetch(`/api/auth/reset-password?id=${reqId}`, {
+        method: "DELETE",
+        headers: {
+          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+        },
+      });
+      if (res.ok) {
+        setResetRequests((prev) => prev.filter((r) => r._id !== reqId));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    setProcessingPwdReqId(null);
+  }
+
+  function openAccessEditor(mgr) {
+    const roleDefaults =
+      mgr.role === "admin"
+        ? {
+            canAccessAdminPanel: true,
+            canManageMeals: true,
+            canManageMembers: true,
+            canAddBajar: true,
+            canManageExpenses: true,
+          }
+        : mgr.role === "sub_manager"
+        ? {
+            canAccessAdminPanel: true,
+            canManageMeals: false,
+            canManageMembers: false,
+            canAddBajar: true,
+            canManageExpenses: true,
+          }
+        : {
+            canAccessAdminPanel: false,
+            canManageMeals: false,
+            canManageMembers: false,
+            canAddBajar: true,
+            canManageExpenses: true,
+          };
+
+    setEditingAccessUserId(mgr._id);
+    setAccessDraft({
+      role: mgr.role || "member",
+      permissions: { ...roleDefaults, ...(mgr.permissions || {}) },
+    });
+  }
+
+  async function saveUserAccess(userId) {
+    setSavingAccess(true);
+    try {
+      const res = await fetch("/api/auth/users", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+        },
+        body: JSON.stringify({
+          userId,
+          role: accessDraft.role,
+          permissions: accessDraft.permissions,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update access");
+      setEditingAccessUserId(null);
+      fetchData(true);
+    } catch (err) {
+      alert(err.message);
+    }
+    setSavingAccess(false);
+  }
+
+  async function handleDirectUserPwdReset(mgr) {
+    if (!userResetPassword || userResetPassword.length < 4) {
+      alert("Password must be at least 4 characters.");
+      return;
+    }
+    try {
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-role": isSuperAdmin ? "super_admin" : user?.role || "",
+        },
+        body: JSON.stringify({
+          action: "admin_reset",
+          userId: mgr._id,
+          username: mgr.username,
+          newPassword: userResetPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to reset password");
+      setUserResetTarget(null);
+      setUserResetPassword("");
+      setPwdActionMsg({ type: "success", text: `✅ ${data.message}` });
+      setTimeout(() => setPwdActionMsg({ type: "", text: "" }), 5000);
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
   function handleResetPopup() {
     localStorage.removeItem("bf_visited");
     alert("Developer credit popup will show again on your next page refresh!");
@@ -443,7 +612,7 @@ export default function AdminPage() {
 
   if (loading) return <LoadingSpinner text="Loading control panel items..." />;
 
-  // If user is not logged in as Admin or Super Admin
+  // If user is not logged in
   if (!isLoggedIn) {
     return (
       <div className="page-container flex items-center justify-center min-h-[70vh]">
@@ -453,14 +622,47 @@ export default function AdminPage() {
           </div>
           <h2 className="text-2xl font-bold text-white mb-2">Admin Protected</h2>
           <p className="text-sm text-slate-400 mb-6">
-            This control center requires Manager or Super Admin credentials to access.
+            This control center requires Manager, Admin, or Super Admin access.
           </p>
           <button
             onClick={() => openLoginModal("signin")}
             className="btn btn-primary w-full shadow-lg shadow-sky-500/20 gap-2 font-semibold"
           >
-            <span>🔐</span> Manager &amp; Super Admin Login
+            <span>🔐</span> Manager &amp; Admin Login
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Dynamic Access Gate: If logged in user does NOT have Admin Panel permission
+  if (!canAccessAdminPanel) {
+    return (
+      <div className="page-container flex items-center justify-center min-h-[70vh]">
+        <div className="glass-card !border-amber-500/30 p-8 max-w-md w-full text-center animate-scale-in shadow-2xl">
+          <div className="w-16 h-16 rounded-3xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center mx-auto mb-4">
+            <span className="text-3xl">🛡️</span>
+          </div>
+          <h2 className="text-xl font-bold text-white mb-2">Access Restricted</h2>
+          <p className="text-sm text-slate-400 mb-4">
+            Signed in as <span className="text-white font-semibold">@{user?.username}</span>{" "}
+            (<span className="text-amber-300 capitalize">{user?.role?.replace("_", " ") || "member"}</span>).
+            Your account does not have Admin Panel access. Ask Super Admin to enable it in Role &amp; Access Control.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              onClick={() => openLoginModal("signin")}
+              className="btn btn-primary btn-sm flex-1 font-semibold"
+            >
+              Switch Account
+            </button>
+            <button
+              onClick={logout}
+              className="btn btn-ghost btn-sm flex-1 border border-slate-700 text-rose-400"
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -508,8 +710,8 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* ================= SUPER ADMIN FEATURE 1: PENDING MEMBER SIGN-UP REQUESTS ================= */}
-      {isSuperAdmin && (
+      {/* ================= ADMIN & SUPER ADMIN: PENDING MEMBER SIGN-UP REQUESTS ================= */}
+      {isAdmin && (
         <div className="glass-card p-5 sm:p-6 mb-8 border-purple-500/40 bg-gradient-to-br from-purple-950/30 via-slate-900/60 to-pink-950/20 animate-fade-in-up shadow-xl shadow-purple-500/5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-purple-500/30">
             <div className="flex items-center gap-2.5">
@@ -622,6 +824,99 @@ export default function AdminPage() {
                     >
                       ❌ Decline
                     </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ================= ADMIN & SUPER ADMIN: PASSWORD RESET REQUESTS ================= */}
+      {isAdmin && (resetRequests.length > 0 || pwdActionMsg.text) && (
+        <div className="glass-card p-5 sm:p-6 mb-8 border-amber-500/40 bg-gradient-to-br from-amber-950/20 via-slate-900/60 to-orange-950/15 animate-fade-in-up">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-amber-500/30">
+            <div className="flex items-center gap-2.5">
+              <span className="text-2xl">🔑</span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base sm:text-lg font-bold text-amber-300">
+                    Password Reset Requests
+                  </h2>
+                  <span className="badge badge-sm bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold">
+                    {resetRequests.length} Pending
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Members who requested a password reset. Set a new password below and approve.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {pwdActionMsg.text && (
+            <div
+              className={`mb-4 p-3 rounded-xl text-xs font-medium ${
+                pwdActionMsg.type === "success"
+                  ? "bg-green-500/15 border border-green-500/30 text-green-300"
+                  : "bg-red-500/15 border border-red-500/30 text-red-400"
+              }`}
+            >
+              {pwdActionMsg.text}
+            </div>
+          )}
+
+          {resetRequests.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {resetRequests.map((req) => (
+                <div
+                  key={req._id}
+                  className="p-4 rounded-xl bg-base-100/60 border border-amber-500/20 flex flex-col gap-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-white">{req.name}</h3>
+                      <p className="text-xs text-amber-300 font-mono">@{req.username}</p>
+                      {req.phone && (
+                        <p className="text-[11px] text-slate-400 mt-0.5">📱 {req.phone}</p>
+                      )}
+                      {req.note && (
+                        <p className="text-[11px] text-slate-400 italic mt-0.5">&ldquo;{req.note}&rdquo;</p>
+                      )}
+                    </div>
+                    <span className="badge badge-xs bg-amber-500/20 text-amber-300 border-amber-500/30">
+                      Reset Requested
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      placeholder="Set new password (min 4 chars)"
+                      value={resetDrafts[req._id] || ""}
+                      onChange={(e) =>
+                        setResetDrafts((prev) => ({ ...prev, [req._id]: e.target.value }))
+                      }
+                      className="input input-bordered input-xs flex-1 bg-base-200 border-slate-700 text-xs text-white"
+                    />
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleApprovePwdReset(req)}
+                        disabled={processingPwdReqId === req._id}
+                        className="btn btn-warning btn-xs text-slate-950 font-semibold"
+                      >
+                        {processingPwdReqId === req._id ? "..." : "✅ Reset"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDismissPwdReset(req._id)}
+                        disabled={processingPwdReqId === req._id}
+                        className="btn btn-ghost btn-xs text-rose-400 border border-rose-500/20"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -868,47 +1163,163 @@ export default function AdminPage() {
             )}
           </form>
 
-          {/* List of Active Assigned Sub-Managers */}
+          {/* List of Active Users, Dynamic Role & Permission Control */}
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-1.5">
-              <span>📋</span> Active Assigned Managers &amp; Admins ({managers.length})
+              <span>📋</span> Dynamic Role, Access Control &amp; Password Management ({managers.length})
             </h3>
 
             {managers.length === 0 ? (
               <p className="text-xs text-slate-500 text-center py-4">
-                No custom sub-managers assigned yet. Use the form above to assign one.
+                No user accounts found yet. Use the form above to assign one.
               </p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {managers.map((mgr) => (
-                  <div
-                    key={mgr._id}
-                    className="p-3 rounded-xl bg-base-100/50 border border-slate-700/60 flex items-center justify-between"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-base">⭐</span>
-                        <p className="text-xs font-bold text-white truncate">
-                          {mgr.name || mgr.username}
-                        </p>
-                      </div>
-                      <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                        @{mgr.username} •{" "}
-                        <span className="text-sky-300 font-medium capitalize">
-                          {mgr.role?.replace("_", " ")}
-                        </span>
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={() => handleUnassign(mgr._id)}
-                      className="btn btn-ghost btn-xs text-rose-400 hover:bg-rose-500/20 border border-rose-500/20"
-                      title="Unassign Manager"
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {managers.map((mgr) => {
+                  const isEditingAccess = editingAccessUserId === mgr._id;
+                  const isResettingPwd = userResetTarget === mgr._id;
+                  return (
+                    <div
+                      key={mgr._id}
+                      className="p-3.5 rounded-xl bg-base-100/50 border border-slate-700/60 flex flex-col gap-2.5"
                     >
-                      Unassign
-                    </button>
-                  </div>
-                ))}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-base">
+                              {mgr.role === "admin" ? "🛡️" : mgr.role === "sub_manager" ? "⭐" : "👤"}
+                            </span>
+                            <p className="text-xs sm:text-sm font-bold text-white truncate">
+                              {mgr.name || mgr.username}
+                            </p>
+                            <span className="badge badge-xs bg-sky-500/15 text-sky-300 border-sky-500/30 capitalize">
+                              {mgr.role?.replace("_", " ") || "member"}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                            @{mgr.username}
+                            {mgr.permissions?.canAccessAdminPanel && " • Admin Access"}
+                            {mgr.permissions?.canManageMeals && " • Meal Edit"}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              isEditingAccess
+                                ? setEditingAccessUserId(null)
+                                : openAccessEditor(mgr)
+                            }
+                            className="btn btn-ghost btn-xs text-sky-400 hover:bg-sky-500/15 border border-sky-500/20"
+                          >
+                            {isEditingAccess ? "Close" : "⚙️ Access"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUserResetTarget(isResettingPwd ? null : mgr._id);
+                              setUserResetPassword("");
+                            }}
+                            className="btn btn-ghost btn-xs text-amber-400 hover:bg-amber-500/15 border border-amber-500/20"
+                          >
+                            🔑 Reset
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUnassign(mgr._id)}
+                            className="btn btn-ghost btn-xs text-rose-400 hover:bg-rose-500/20 border border-rose-500/20"
+                            title="Remove user"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Inline Password Reset */}
+                      {isResettingPwd && (
+                        <div className="flex gap-2 pt-2 border-t border-slate-800">
+                          <input
+                            type="text"
+                            placeholder="New password (min 4 chars)"
+                            value={userResetPassword}
+                            onChange={(e) => setUserResetPassword(e.target.value)}
+                            className="input input-bordered input-xs flex-1 bg-base-200 border-slate-700 text-xs text-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleDirectUserPwdReset(mgr)}
+                            className="btn btn-warning btn-xs text-slate-950 font-semibold"
+                          >
+                            Save Pass
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Inline Dynamic Role & Permissions Editor */}
+                      {isEditingAccess && (
+                        <div className="pt-2.5 border-t border-slate-800 space-y-2.5">
+                          <div>
+                            <label className="text-[10px] uppercase text-slate-400 font-semibold block mb-1">
+                              Role
+                            </label>
+                            <select
+                              value={accessDraft.role}
+                              onChange={(e) =>
+                                setAccessDraft((prev) => ({ ...prev, role: e.target.value }))
+                              }
+                              className="select select-bordered select-xs w-full bg-base-200 border-slate-700 text-xs text-white"
+                            >
+                              <option value="member">Member</option>
+                              <option value="sub_manager">Sub Manager</option>
+                              <option value="admin">Admin</option>
+                            </select>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                            {[
+                              { key: "canAccessAdminPanel", label: "Admin Panel Access" },
+                              { key: "canManageMeals", label: "Edit Meals" },
+                              { key: "canManageMembers", label: "Manage Members" },
+                              { key: "canAddBajar", label: "Add Bajar" },
+                              { key: "canManageExpenses", label: "Edit Flat Bills" },
+                            ].map((perm) => (
+                              <label
+                                key={perm.key}
+                                className="flex items-center gap-1.5 cursor-pointer p-1.5 rounded-lg bg-base-200/50 border border-slate-800"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(accessDraft.permissions?.[perm.key])}
+                                  onChange={(e) =>
+                                    setAccessDraft((prev) => ({
+                                      ...prev,
+                                      permissions: {
+                                        ...prev.permissions,
+                                        [perm.key]: e.target.checked,
+                                      },
+                                    }))
+                                  }
+                                  className="checkbox checkbox-xs checkbox-info"
+                                />
+                                <span className="text-slate-300">{perm.label}</span>
+                              </label>
+                            ))}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => saveUserAccess(mgr._id)}
+                            disabled={savingAccess}
+                            className="btn btn-primary btn-xs w-full font-semibold"
+                          >
+                            {savingAccess ? "Saving..." : "💾 Save Dynamic Access"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1092,12 +1503,14 @@ export default function AdminPage() {
                 {members.length} Active
               </span>
             </div>
-            <button
-              onClick={() => setShowAddMember(true)}
-              className="btn btn-primary btn-sm gap-1 text-xs"
-            >
-              <span>+</span> Add Member
-            </button>
+            {canManageMembers && (
+              <button
+                onClick={() => setShowAddMember(true)}
+                className="btn btn-primary btn-sm gap-1 text-xs"
+              >
+                <span>+</span> Add Member
+              </button>
+            )}
           </div>
 
           {members.length === 0 ? (
@@ -1173,33 +1586,35 @@ export default function AdminPage() {
                       </div>
 
                       {/* Member Actions */}
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          onClick={() => startEdit(m)}
-                          className="btn btn-ghost btn-xs text-sky-400 hover:bg-sky-500/10"
-                          title="Edit member"
-                        >
-                          ✏️ Edit
-                        </button>
-
-                        {/* Super Admin can remove / deactivate member */}
-                        <button
-                          onClick={() => handleRemoveMember(m._id, m.name, false)}
-                          className="btn btn-ghost btn-xs text-amber-400 hover:bg-amber-500/10"
-                          title="Deactivate member"
-                        >
-                          ⏸️
-                        </button>
-                        {isSuperAdmin && (
+                      {canManageMembers && (
+                        <div className="flex items-center gap-1 shrink-0">
                           <button
-                            onClick={() => handleRemoveMember(m._id, m.name, true)}
-                            className="btn btn-ghost btn-xs text-rose-400 hover:bg-rose-500/10"
-                            title="Permanently remove member"
+                            onClick={() => startEdit(m)}
+                            className="btn btn-ghost btn-xs text-sky-400 hover:bg-sky-500/10"
+                            title="Edit member"
                           >
-                            🗑️
+                            ✏️ Edit
                           </button>
-                        )}
-                      </div>
+
+                          {/* Super Admin can remove / deactivate member */}
+                          <button
+                            onClick={() => handleRemoveMember(m._id, m.name, false)}
+                            className="btn btn-ghost btn-xs text-amber-400 hover:bg-amber-500/10"
+                            title="Deactivate member"
+                          >
+                            ⏸️
+                          </button>
+                          {isSuperAdmin && (
+                            <button
+                              onClick={() => handleRemoveMember(m._id, m.name, true)}
+                              className="btn btn-ghost btn-xs text-rose-400 hover:bg-rose-500/10"
+                              title="Permanently remove member"
+                            >
+                              🗑️
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 
 export default function LoginModal() {
@@ -31,12 +31,26 @@ export default function LoginModal() {
   const [signUpError, setSignUpError] = useState("");
   const [signUpSuccessMsg, setSignUpSuccessMsg] = useState("");
 
-  // Reset errors on modal open / tab switch
-  useEffect(() => {
+  // Password Reset State
+  const [resetMode, setResetMode] = useState("verify_phone"); // "verify_phone" | "request_reset"
+  const [resetUser, setResetUser] = useState("");
+  const [resetPhone, setResetPhone] = useState("");
+  const [resetNewPass, setResetNewPass] = useState("");
+  const [resetConfirmPass, setResetConfirmPass] = useState("");
+  const [resetNote, setResetNote] = useState("");
+  const [showResetPass, setShowResetPass] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState("");
+  const [resetSuccessMsg, setResetSuccessMsg] = useState("");
+
+  function switchTab(tab) {
     setSignInError("");
     setSignUpError("");
     setSignUpSuccessMsg("");
-  }, [authModalTab, isLoginModalOpen]);
+    setResetError("");
+    setResetSuccessMsg("");
+    setAuthModalTab(tab);
+  }
 
   if (!isLoginModalOpen) return null;
 
@@ -109,11 +123,65 @@ export default function LoginModal() {
     setSignUpLoading(false);
   }
 
+  async function handlePasswordReset(e) {
+    e.preventDefault();
+    setResetError("");
+    setResetSuccessMsg("");
+
+    if (!resetUser.trim()) {
+      setResetError("Please enter your username.");
+      return;
+    }
+
+    if (resetMode === "verify_phone") {
+      if (!resetPhone.trim()) {
+        setResetError("Please enter your registered phone number.");
+        return;
+      }
+      if (!resetNewPass || resetNewPass.length < 4) {
+        setResetError("New password must be at least 4 characters long.");
+        return;
+      }
+      if (resetNewPass !== resetConfirmPass) {
+        setResetError("Passwords do not match.");
+        return;
+      }
+    }
+
+    setResetLoading(true);
+    try {
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: resetMode,
+          username: resetUser.trim(),
+          phone: resetPhone.trim(),
+          newPassword: resetNewPass,
+          note: resetNote.trim(),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Password reset failed");
+      }
+
+      setResetSuccessMsg(data.message);
+      setResetNewPass("");
+      setResetConfirmPass("");
+      setResetNote("");
+    } catch (err) {
+      setResetError(err.message);
+    }
+    setResetLoading(false);
+  }
+
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-fade-in">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/80 backdrop-blur-md"
+        className="fixed inset-0 bg-black/80 backdrop-blur-sm"
         onClick={closeLoginModal}
       />
 
@@ -129,14 +197,11 @@ export default function LoginModal() {
         </button>
 
         {/* Tab Switcher */}
-        <div className="flex items-center justify-center p-1 rounded-xl bg-base-100/80 border border-slate-700/80 mb-5">
+        <div className="flex items-center justify-center p-1 rounded-xl bg-base-100/80 border border-slate-700/80 mb-5 gap-1">
           <button
             type="button"
-            onClick={() => {
-              setAuthModalTab("signin");
-              setSignUpSuccessMsg("");
-            }}
-            className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+            onClick={() => switchTab("signin")}
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
               authModalTab === "signin"
                 ? "bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/20"
                 : "text-slate-400 hover:text-slate-200"
@@ -146,21 +211,31 @@ export default function LoginModal() {
           </button>
           <button
             type="button"
-            onClick={() => setAuthModalTab("signup")}
-            className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+            onClick={() => switchTab("signup")}
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
               authModalTab === "signup"
                 ? "bg-gradient-to-r from-purple-500 to-pink-600 text-white shadow-md shadow-purple-500/20"
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            <span>✍️</span> Join Flat (Sign Up)
+            <span>✍️</span> Join Flat
+          </button>
+          <button
+            type="button"
+            onClick={() => switchTab("reset")}
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
+              authModalTab === "reset"
+                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/20"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <span>🔑</span> Reset
           </button>
         </div>
 
         {/* ================= TAB 1: SIGN IN ================= */}
         {authModalTab === "signin" && (
           <div>
-            {/* Header */}
             <div className="text-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold text-white">
                 Welcome Back
@@ -170,7 +245,6 @@ export default function LoginModal() {
               </p>
             </div>
 
-            {/* Error Message */}
             {signInError && (
               <div className="mb-3.5 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2 animate-fade-in">
                 <span className="text-base shrink-0">⚠️</span>
@@ -178,7 +252,6 @@ export default function LoginModal() {
               </div>
             )}
 
-            {/* Sign In Form */}
             <form onSubmit={handleSignIn} className="space-y-3.5">
               <div>
                 <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider mb-1 block">
@@ -202,13 +275,25 @@ export default function LoginModal() {
                   <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider block">
                     Password
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowSignInPass(!showSignInPass)}
-                    className="text-[11px] text-sky-400 hover:underline"
-                  >
-                    {showSignInPass ? "Hide" : "Show"}
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetUser(signInUser);
+                        setAuthModalTab("reset");
+                      }}
+                      className="text-[11px] text-amber-400 hover:underline font-medium"
+                    >
+                      Forgot password?
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowSignInPass(!showSignInPass)}
+                      className="text-[11px] text-sky-400 hover:underline"
+                    >
+                      {showSignInPass ? "Hide" : "Show"}
+                    </button>
+                  </div>
                 </div>
                 <input
                   type={showSignInPass ? "text" : "password"}
@@ -238,7 +323,7 @@ export default function LoginModal() {
                   New member of this bachelor flat?{" "}
                   <button
                     type="button"
-                    onClick={() => setAuthModalTab("signup")}
+                    onClick={() => switchTab("signup")}
                     className="text-purple-400 hover:underline font-semibold"
                   >
                     Sign up &amp; request access
@@ -252,7 +337,6 @@ export default function LoginModal() {
         {/* ================= TAB 2: SIGN UP / JOIN FLAT ================= */}
         {authModalTab === "signup" && (
           <div>
-            {/* Header */}
             <div className="text-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold text-white">
                 Join Bachelor Flat
@@ -262,7 +346,6 @@ export default function LoginModal() {
               </p>
             </div>
 
-            {/* Success Message Banner */}
             {signUpSuccessMsg ? (
               <div className="p-4 rounded-xl bg-gradient-to-br from-green-500/15 to-emerald-500/10 border border-green-500/30 text-center animate-scale-in">
                 <div className="text-3xl mb-2">🎉</div>
@@ -285,7 +368,6 @@ export default function LoginModal() {
               </div>
             ) : (
               <div>
-                {/* Error Message */}
                 {signUpError && (
                   <div className="mb-3.5 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2 animate-fade-in">
                     <span className="text-base shrink-0">⚠️</span>
@@ -293,7 +375,6 @@ export default function LoginModal() {
                   </div>
                 )}
 
-                {/* Sign Up Form */}
                 <form onSubmit={handleSignUp} className="space-y-3">
                   <div>
                     <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider mb-1 block">
@@ -420,6 +501,191 @@ export default function LoginModal() {
                   </div>
                 </form>
               </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= TAB 3: PASSWORD RESET ================= */}
+        {authModalTab === "reset" && (
+          <div>
+            <div className="text-center mb-4">
+              <h2 className="text-lg sm:text-xl font-bold text-white">
+                Reset Password
+              </h2>
+              <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">
+                Verify with your phone number for instant reset, or request an Admin reset
+              </p>
+            </div>
+
+            {/* Reset Mode Toggle */}
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-base-100/60 border border-slate-700/60 mb-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode("verify_phone");
+                  setResetError("");
+                  setResetSuccessMsg("");
+                }}
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition ${
+                  resetMode === "verify_phone"
+                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                📱 Instant Phone Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode("request_reset");
+                  setResetError("");
+                  setResetSuccessMsg("");
+                }}
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition ${
+                  resetMode === "request_reset"
+                    ? "bg-sky-500/20 text-sky-300 border border-sky-500/40"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                🛡️ Request Admin Reset
+              </button>
+            </div>
+
+            {resetError && (
+              <div className="mb-3.5 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2 animate-fade-in">
+                <span className="text-base shrink-0">⚠️</span>
+                <span className="leading-relaxed">{resetError}</span>
+              </div>
+            )}
+
+            {resetSuccessMsg ? (
+              <div className="p-4 rounded-xl bg-green-500/10 border border-green-500/30 text-center animate-scale-in">
+                <div className="text-2xl mb-2">✅</div>
+                <p className="text-xs text-green-300 leading-relaxed mb-4">
+                  {resetSuccessMsg}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignInUser(resetUser);
+                    setAuthModalTab("signin");
+                  }}
+                  className="btn btn-sm btn-primary w-full text-xs font-semibold"
+                >
+                  Go to Sign In
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handlePasswordReset} className="space-y-3">
+                <div>
+                  <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider mb-1 block">
+                    Username *
+                  </label>
+                  <input
+                    type="text"
+                    value={resetUser}
+                    onChange={(e) => setResetUser(e.target.value)}
+                    placeholder="Enter your username"
+                    className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-amber-500 text-xs sm:text-sm text-white"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider mb-1 block">
+                    {resetMode === "verify_phone"
+                      ? "Registered Phone Number *"
+                      : "Contact Phone (Optional)"}
+                  </label>
+                  <input
+                    type="tel"
+                    value={resetPhone}
+                    onChange={(e) => setResetPhone(e.target.value)}
+                    placeholder="017XXXXXXXX"
+                    className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-amber-500 text-xs sm:text-sm text-white"
+                    required={resetMode === "verify_phone"}
+                  />
+                </div>
+
+                {resetMode === "verify_phone" ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider block">
+                          New Password *
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setShowResetPass(!showResetPass)}
+                          className="text-[10px] text-amber-400 hover:underline"
+                        >
+                          {showResetPass ? "Hide" : "Show"}
+                        </button>
+                      </div>
+                      <input
+                        type={showResetPass ? "text" : "password"}
+                        value={resetNewPass}
+                        onChange={(e) => setResetNewPass(e.target.value)}
+                        placeholder="Min 4 characters"
+                        className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-amber-500 text-xs sm:text-sm text-white"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider mb-1 block">
+                        Confirm Password *
+                      </label>
+                      <input
+                        type={showResetPass ? "text" : "password"}
+                        value={resetConfirmPass}
+                        onChange={(e) => setResetConfirmPass(e.target.value)}
+                        placeholder="Re-enter password"
+                        className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-amber-500 text-xs sm:text-sm text-white"
+                        required
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider mb-1 block">
+                      Note for Admin (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={resetNote}
+                      onChange={(e) => setResetNote(e.target.value)}
+                      placeholder="e.g. Forgot my password, please reset"
+                      className="input input-bordered input-sm w-full bg-base-100/70 border-slate-700 focus:border-sky-500 text-xs text-white"
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={resetLoading}
+                  className="btn w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white shadow-lg shadow-amber-500/20 text-xs sm:text-sm font-semibold border-0 mt-2"
+                >
+                  {resetLoading ? (
+                    <span className="loading loading-spinner loading-sm" />
+                  ) : resetMode === "verify_phone" ? (
+                    "🔑 Reset Password Now"
+                  ) : (
+                    "📩 Send Reset Request to Admin"
+                  )}
+                </button>
+
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setAuthModalTab("signin")}
+                    className="text-[11px] text-sky-400 hover:underline font-semibold"
+                  >
+                    ← Back to Sign In
+                  </button>
+                </div>
+              </form>
             )}
           </div>
         )}

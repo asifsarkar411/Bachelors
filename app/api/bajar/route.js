@@ -2,21 +2,30 @@ import { getDB } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { NextResponse } from "next/server";
 
+function getMonthDateBounds(month) {
+  const [yearStr, monthStr] = month.split("-");
+  const year = parseInt(yearStr, 10);
+  const m = parseInt(monthStr, 10);
+  const endDay = new Date(year, m, 0).getDate();
+  return {
+    startDate: `${yearStr}-${monthStr.padStart(2, "0")}-01`,
+    endDate: `${yearStr}-${monthStr.padStart(2, "0")}-${String(endDay).padStart(2, "0")}`,
+  };
+}
+
 export async function GET(request) {
   try {
     const db = await getDB();
     const { searchParams } = new URL(request.url);
     const month = searchParams.get("month");
-    
-    let query = {};
-    if (month) {
-      const [year, m] = month.split("-");
-      const start = new Date(year, m - 1, 1);
-      const end = new Date(year, m, 0, 23, 59, 59);
-      query.date = { $gte: start.toISOString().split("T")[0], $lte: end.toISOString().split("T")[0] };
+
+    const query = {};
+    if (month && /^\d{4}-\d{2}$/.test(month)) {
+      const { startDate, endDate } = getMonthDateBounds(month);
+      query.date = { $gte: startDate, $lte: endDate };
     }
-    
-    const bajar = await db.collection("bajar").find(query).sort({ date: -1 }).toArray();
+
+    const bajar = await db.collection("bajar").find(query).sort({ date: -1, createdAt: -1 }).toArray();
     return NextResponse.json(bajar);
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

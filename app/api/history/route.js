@@ -5,83 +5,117 @@ export async function GET() {
   try {
     const db = await getDB();
 
-    // Find all distinct dates from meals
-    const mealDates = await db.collection("meals").distinct("date");
-    // Find all distinct dates from bajar
-    const bajarDates = await db.collection("bajar").distinct("date");
-    // Find all distinct month-years from flat_expenses
-    const flatExpenses = await db.collection("flat_expenses").find().toArray();
+    // Aggregate all 3 collections in parallel (3 queries total instead of 3*N)
+    const [mealAgg, bajarAgg, flatAgg] = await Promise.all([
+      db
+        .collection("meals")
+        .aggregate([
+          { $match: { date: { $type: "string", $regex: /^\d{4}-\d{2}/ } } },
+          {
+            $group: {
+              _id: { $substrBytes: ["$date", 0, 7] },
+              totalMeals: {
+                $sum: {
+                  $add: [
+                    { $ifNull: ["$dayMeal", 0] },
+                    { $ifNull: ["$nightMeal", 0] },
+                  ],
+                },
+              },
+              mealRecordsCount: { $sum: 1 },
+            },
+          },
+        ])
+        .toArray(),
+      db
+        .collection("bajar")
+        .aggregate([
+          { $match: { date: { $type: "string", $regex: /^\d{4}-\d{2}/ } } },
+          {
+            $group: {
+              _id: { $substrBytes: ["$date", 0, 7] },
+              totalBajar: { $sum: { $ifNull: ["$amount", 0] } },
+              bajarCount: { $sum: 1 },
+            },
+          },
+        ])
+        .toArray(),
+      db
+        .collection("flat_expenses")
+        .aggregate([
+          { $match: { year: { $exists: true }, month: { $exists: true } } },
+          {
+            $group: {
+              _id: { year: "$year", month: "$month" },
+              totalFlatExpenses: { $sum: { $ifNull: ["$amount", 0] } },
+            },
+          },
+        ])
+        .toArray(),
+    ]);
 
-    const monthSet = new Set();
+    const monthMap = new Map();
 
-    mealDates.forEach((d) => {
-      if (d && typeof d === "string" && d.length >= 7) {
-        monthSet.add(d.substring(0, 7));
+    const ensureMonth = (monthStr) => {
+      if (!monthMap.has(monthStr)) {
+        monthMap.set(monthStr, {
+          month: monthStr,
+          totalMeals: 0,
+          totalBajar: 0,
+          totalFlatExpenses: 0,
+          mealRecordsCount: 0,
+          bajarCount: 0,
+        });
       }
+      return monthMap.get(monthStr);
+    };
+
+    mealAgg.forEach((row) => {
+      if (!row._id) return;
+      const entry = ensureMonth(row._id);
+      entry.totalMeals = row.totalMeals || 0;
+      entry.mealRecordsCount = row.mealRecordsCount || 0;
     });
 
-    bajarDates.forEach((d) => {
-      if (d && typeof d === "string" && d.length >= 7) {
-        monthSet.add(d.substring(0, 7));
-      }
+    bajarAgg.forEach((row) => {
+      if (!row._id) return;
+      const entry = ensureMonth(row._id);
+      entry.totalBajar = row.totalBajar || 0;
+      entry.bajarCount = row.bajarCount || 0;
     });
 
-    flatExpenses.forEach((fe) => {
-      if (fe.year && fe.month) {
-        const mStr = `${fe.year}-${String(fe.month).padStart(2, "0")}`;
-        monthSet.add(mStr);
-      }
+    flatAgg.forEach((row) => {
+      if (!row._id?.year || !row._id?.month) return;
+      const mStr = `${row._id.year}-${String(row._id.month).padStart(2, "0")}`;
+      const entry = ensureMonth(mStr);
+      entry.totalFlatExpenses = row.totalFlatExpenses || 0;
     });
 
-    // Always include current month
     const now = new Date();
     const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    monthSet.add(currentMonth);
+    ensureMonth(currentMonth);
 
-    // Sort descending (latest month first)
-    const sortedMonths = Array.from(monthSet).sort().reverse();
+    const history = Array.from(monthMap.values())
+      .sort((a, b) => b.month.localeCompare(a.month))
+      .map((entry) => {
+        const [yearStr, mStr] = entry.month.split("-");
+        const dateObj = new Date(parseInt(yearStr, 10), parseInt(mStr, 10) - 1, 1);
+        const monthName = dateObj.toLocaleDateString("en-US", {
+          month: "long",
+          year: "numeric",
+        });
+        const mealRate =
+          entry.totalMeals > 0
+            ? Math.round((entry.totalBajar / entry.totalMeals) * 100) / 100
+            : 0;
 
-    // Fetch summary statistics for each month in parallel
-    const historyPromises = sortedMonths.map(async (month) => {
-      const [year, m] = month.split("-");
-      const startDate = `${year}-${m}-01`;
-      const endDay = new Date(year, m, 0).getDate();
-      const endDate = `${year}-${m}-${String(endDay).padStart(2, "0")}`;
-
-      const [meals, bajar, flatExp] = await Promise.all([
-        db.collection("meals").find({ date: { $gte: startDate, $lte: endDate } }).toArray(),
-        db.collection("bajar").find({ date: { $gte: startDate, $lte: endDate } }).toArray(),
-        db.collection("flat_expenses").find({ month: parseInt(m), year: parseInt(year) }).toArray(),
-      ]);
-
-      const totalBajar = bajar.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
-      const totalMeals = meals.reduce(
-        (sum, ml) => sum + (Number(ml.dayMeal) || 0) + (Number(ml.nightMeal) || 0),
-        0
-      );
-      const totalFlatExpenses = flatExp.reduce((sum, fe) => sum + (Number(fe.amount) || 0), 0);
-      const mealRate = totalMeals > 0 ? Math.round((totalBajar / totalMeals) * 100) / 100 : 0;
-
-      const dateObj = new Date(parseInt(year), parseInt(m) - 1, 1);
-      const monthName = dateObj.toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
+        return {
+          ...entry,
+          monthName,
+          mealRate,
+          isCurrent: entry.month === currentMonth,
+        };
       });
-
-      return {
-        month,
-        monthName,
-        totalMeals,
-        totalBajar,
-        mealRate,
-        totalFlatExpenses,
-        mealRecordsCount: meals.length,
-        bajarCount: bajar.length,
-        isCurrent: month === currentMonth,
-      };
-    });
-
-    const history = await Promise.all(historyPromises);
 
     return NextResponse.json({
       currentMonth,

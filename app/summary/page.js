@@ -1,38 +1,24 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import useSWR from "swr";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import StatsCard from "@/components/StatsCard";
 import { getMonthName, formatCurrency } from "@/lib/utils";
 import { useMonth } from "@/context/MonthContext";
+import { fetcher, swrConfig } from "@/lib/fetcher";
 
 export default function SummaryPage() {
   const { selectedMonth, setSelectedMonth } = useMonth();
-  const [summary, setSummary] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: summaryData, isLoading } = useSWR(
+    `/api/summary?month=${selectedMonth}`,
+    fetcher,
+    swrConfig
+  );
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/summary?month=${selectedMonth}`);
-      if (res.ok) {
-        const data = await res.json();
-        setSummary(data && !data.error ? data : null);
-      } else {
-        setSummary(null);
-      }
-    } catch (err) {
-      console.error(err);
-      setSummary(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedMonth]);
+  const summary = summaryData && !summaryData.error ? summaryData : null;
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  if (loading) return <LoadingSpinner text="Calculating monthly summary & settlement records..." />;
+  if (isLoading && !summaryData) {
+    return <LoadingSpinner text="Calculating monthly summary & settlement records..." />;
+  }
   if (!summary)
     return (
       <div className="page-container text-center text-slate-500 py-20">

@@ -1,24 +1,35 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useMemo } from "react";
+import useSWR from "swr";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { getMonthName, formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useMonth } from "@/context/MonthContext";
+import { fetcher, swrConfig } from "@/lib/fetcher";
 
 export default function BajarPage() {
-  const {
-    user,
-    isLoggedIn,
-    isSuperAdmin,
-    isAdminOrManager,
-    canAddBajar,
-    openLoginModal,
-  } = useAuth();
+  const { user, canAddBajar, openLoginModal } = useAuth();
   const { selectedMonth, setSelectedMonth } = useMonth();
 
-  const [members, setMembers] = useState([]);
-  const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: membersData, isLoading: membersLoading } = useSWR(
+    "/api/members",
+    fetcher,
+    swrConfig
+  );
+  const {
+    data: entriesData,
+    isLoading: entriesLoading,
+    mutate: mutateEntries,
+  } = useSWR(`/api/bajar?month=${selectedMonth}`, fetcher, swrConfig);
+
+  const members = useMemo(
+    () => (Array.isArray(membersData) ? membersData : []),
+    [membersData]
+  );
+  const entries = useMemo(
+    () => (Array.isArray(entriesData) ? entriesData : []),
+    [entriesData]
+  );
 
   // Form state
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
@@ -27,49 +38,22 @@ export default function BajarPage() {
   const [boughtBy, setBoughtBy] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitMsg, setSubmitMsg] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterMember, setFilterMember] = useState("all");
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [membersRes, bajarRes] = await Promise.allSettled([
-        fetch("/api/members"),
-        fetch(`/api/bajar?month=${selectedMonth}`),
-      ]);
+  // Derive default member if user is linked to a member
+  const defaultMemberId = useMemo(() => {
+    if (!user || members.length === 0) return "";
+    const matching = members.find(
+      (m) =>
+        (user.memberId && m._id === user.memberId) ||
+        (user.username && m.username === user.username) ||
+        (user.name && m.name.toLowerCase() === user.name.toLowerCase())
+    );
+    return matching?._id || "";
+  }, [user, members]);
 
-      if (membersRes.status === "fulfilled" && membersRes.value.ok) {
-        const membersData = await membersRes.value.json();
-        setMembers(Array.isArray(membersData) ? membersData : []);
-      }
-
-      if (bajarRes.status === "fulfilled" && bajarRes.value.ok) {
-        const bajarData = await bajarRes.value.json();
-        setEntries(Array.isArray(bajarData) ? bajarData : []);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedMonth]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  // Pre-select boughtBy if current user is linked to a member
-  useEffect(() => {
-    if (user && members.length > 0 && !boughtBy) {
-      const matching = members.find(
-        (m) =>
-          (user.memberId && m._id === user.memberId) ||
-          (user.username && m.username === user.username) ||
-          (user.name && m.name.toLowerCase() === user.name.toLowerCase())
-      );
-      if (matching) {
-        setBoughtBy(matching._id);
-      }
-    }
-  }, [user, members, boughtBy]);
+  const effectiveBoughtBy = boughtBy || defaultMemberId;
 
   // Handle Add Bajar Entry (Only approved members, managers, and super admin)
   async function handleSubmit(e) {
@@ -79,12 +63,12 @@ export default function BajarPage() {
       return;
     }
 
-    if (!description.trim() || !amount || !boughtBy) return;
+    if (!description.trim() || !amount || !effectiveBoughtBy) return;
 
     setSubmitting(true);
     setSubmitMsg("");
     try {
-      const memberName = members.find((m) => m._id === boughtBy)?.name || "";
+      const memberName = members.find((m) => m._id === effectiveBoughtBy)?.name || "";
       const res = await fetch("/api/bajar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -92,7 +76,7 @@ export default function BajarPage() {
           date,
           description: description.trim(),
           amount: Number(amount),
-          boughtBy,
+          boughtBy: effectiveBoughtBy,
           boughtByName: memberName,
         }),
       });
@@ -101,7 +85,7 @@ export default function BajarPage() {
         setDescription("");
         setAmount("");
         setSubmitMsg("✅ Bajar entry added successfully!");
-        fetchData();
+        await mutateEntries();
         setTimeout(() => setSubmitMsg(""), 3500);
       } else {
         const errData = await res.json();
@@ -123,25 +107,43 @@ export default function BajarPage() {
     if (!confirm("Delete this bajar entry?")) return;
     try {
       await fetch(`/api/bajar?id=${id}`, { method: "DELETE" });
-      fetchData();
+      await mutateEntries();
     } catch (err) {
       console.error(err);
     }
   }
 
-  const totalAmount = entries.reduce(
+  const filteredEntries = useMemo(() => {
+    return entries.filter((entry) => {
+      const matchesMember =
+        filterMember === "all" || entry.boughtBy === filterMember;
+      const q = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        entry.description?.toLowerCase().includes(q) ||
+        entry.boughtByName?.toLowerCase().includes(q);
+      return matchesMember && matchesSearch;
+    });
+  }, [entries, filterMember, searchQuery]);
+
+  const totalAmount = filteredEntries.reduce(
     (sum, e) => sum + (Number(e.amount) || 0),
     0
   );
 
   // Per-person spending summary
-  const personSpending = {};
-  entries.forEach((e) => {
-    const name = e.boughtByName || "Unknown";
-    personSpending[name] = (personSpending[name] || 0) + (Number(e.amount) || 0);
-  });
+  const personSpending = useMemo(() => {
+    const map = {};
+    entries.forEach((e) => {
+      const name = e.boughtByName || "Unknown";
+      map[name] = (map[name] || 0) + (Number(e.amount) || 0);
+    });
+    return map;
+  }, [entries]);
 
-  if (loading) return <LoadingSpinner text="Loading bajar list records..." />;
+  if ((membersLoading && !membersData) || (entriesLoading && !entriesData)) {
+    return <LoadingSpinner text="Loading bajar list records..." />;
+  }
 
   return (
     <div className="page-container">
@@ -235,7 +237,7 @@ export default function BajarPage() {
             <div>
               <label className="text-[11px] text-slate-400 block mb-1">Who bought?</label>
               <select
-                value={boughtBy}
+                value={effectiveBoughtBy}
                 onChange={(e) => setBoughtBy(e.target.value)}
                 className="select select-bordered select-sm w-full bg-base-100/70 border-slate-700 text-xs sm:text-sm text-white"
                 required
@@ -319,73 +321,143 @@ export default function BajarPage() {
         </div>
       )}
 
-      {/* Entries Table */}
+      {/* Search & Filter Bar */}
+      {entries.length > 0 && (
+        <div className="flex flex-col sm:flex-row gap-2.5 mb-4">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="🔍 Search bajar items or member..."
+            className="input input-bordered input-sm flex-1 bg-base-200/80 border-slate-700 text-xs sm:text-sm text-white"
+          />
+          <select
+            value={filterMember}
+            onChange={(e) => setFilterMember(e.target.value)}
+            className="select select-bordered select-sm bg-base-200/80 border-slate-700 text-xs sm:text-sm text-white sm:w-48"
+          >
+            <option value="all">All Members ({entries.length})</option>
+            {members.map((m) => (
+              <option key={m._id} value={m._id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* Entries Table (Desktop) & Cards (Mobile) */}
       <div className="glass-card overflow-hidden animate-fade-in-up border-slate-800">
-        {entries.length === 0 ? (
+        {filteredEntries.length === 0 ? (
           <p className="text-center text-slate-500 py-12 text-sm">
             No bajar entries recorded for {getMonthName(selectedMonth)}.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th className="w-12">#</th>
-                  <th>Date</th>
-                  <th>Description</th>
-                  <th>Bought By</th>
-                  <th className="text-right">Amount</th>
-                  {canAddBajar && <th className="text-center w-16">Action</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((entry, i) => (
-                  <tr key={entry._id}>
-                    <td className="text-slate-500 text-xs sm:text-sm">{i + 1}</td>
-                    <td className="text-xs sm:text-sm whitespace-nowrap">
-                      {new Date(entry.date).toLocaleDateString("en-GB", {
-                        day: "2-digit",
-                        month: "short",
-                      })}
-                    </td>
-                    <td className="text-xs sm:text-sm text-white font-medium">
+          <>
+            {/* Mobile Card List */}
+            <div className="sm:hidden divide-y divide-slate-800/80">
+              {filteredEntries.map((entry) => (
+                <div key={entry._id} className="p-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-white truncate">
                       {entry.description}
-                    </td>
-                    <td>
-                      <span className="badge badge-sm bg-sky-500/15 text-sky-300 border-sky-500/30 text-xs">
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                      <span className="text-[11px] text-slate-400">
+                        {new Date(entry.date).toLocaleDateString("en-GB", {
+                          day: "2-digit",
+                          month: "short",
+                        })}
+                      </span>
+                      <span className="badge badge-xs bg-sky-500/15 text-sky-300 border-sky-500/30">
                         {entry.boughtByName || "N/A"}
                       </span>
-                    </td>
-                    <td className="text-right font-semibold text-green-400 text-xs sm:text-sm">
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-bold text-green-400 text-sm">
                       {formatCurrency(entry.amount)}
-                    </td>
+                    </span>
                     {canAddBajar && (
-                      <td className="text-center">
-                        <button
-                          onClick={() => handleDelete(entry._id)}
-                          className="btn btn-ghost btn-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
-                          title="Delete entry"
-                        >
-                          🗑️
-                        </button>
-                      </td>
+                      <button
+                        onClick={() => handleDelete(entry._id)}
+                        className="btn btn-ghost btn-xs text-rose-400"
+                        title="Delete entry"
+                      >
+                        🗑️
+                      </button>
                     )}
-                  </tr>
-                ))}
+                  </div>
+                </div>
+              ))}
+              <div className="p-3.5 bg-green-500/10 flex items-center justify-between font-bold">
+                <span className="text-xs text-green-300 uppercase">Total Bajar Cost</span>
+                <span className="text-base text-green-300">{formatCurrency(totalAmount)}</span>
+              </div>
+            </div>
 
-                {/* Total Row */}
-                <tr className="bg-green-500/10 font-bold border-t-2 border-green-500/20">
-                  <td colSpan={4} className="text-green-300 font-extrabold text-xs sm:text-sm">
-                    TOTAL BAJAR COST
-                  </td>
-                  <td className="text-right text-green-300 text-base sm:text-lg font-extrabold">
-                    {formatCurrency(totalAmount)}
-                  </td>
-                  {canAddBajar && <td></td>}
-                </tr>
-              </tbody>
-            </table>
-          </div>
+            {/* Desktop Table */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th className="w-12">#</th>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Bought By</th>
+                    <th className="text-right">Amount</th>
+                    {canAddBajar && <th className="text-center w-16">Action</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredEntries.map((entry, i) => (
+                    <tr key={entry._id}>
+                      <td className="text-slate-500 text-xs sm:text-sm">{i + 1}</td>
+                      <td className="text-xs sm:text-sm whitespace-nowrap">
+                        {new Date(entry.date).toLocaleDateString("en-GB", {
+                          day: "2-digit",
+                          month: "short",
+                        })}
+                      </td>
+                      <td className="text-xs sm:text-sm text-white font-medium">
+                        {entry.description}
+                      </td>
+                      <td>
+                        <span className="badge badge-sm bg-sky-500/15 text-sky-300 border-sky-500/30 text-xs">
+                          {entry.boughtByName || "N/A"}
+                        </span>
+                      </td>
+                      <td className="text-right font-semibold text-green-400 text-xs sm:text-sm">
+                        {formatCurrency(entry.amount)}
+                      </td>
+                      {canAddBajar && (
+                        <td className="text-center">
+                          <button
+                            onClick={() => handleDelete(entry._id)}
+                            className="btn btn-ghost btn-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
+                            title="Delete entry"
+                          >
+                            🗑️
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+
+                  {/* Total Row */}
+                  <tr className="bg-green-500/10 font-bold border-t-2 border-green-500/20">
+                    <td colSpan={4} className="text-green-300 font-extrabold text-xs sm:text-sm">
+                      TOTAL BAJAR COST
+                    </td>
+                    <td className="text-right text-green-300 text-base sm:text-lg font-extrabold">
+                      {formatCurrency(totalAmount)}
+                    </td>
+                    {canAddBajar && <td></td>}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

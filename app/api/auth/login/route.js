@@ -118,6 +118,7 @@ export async function POST(request) {
             status: user.status || "approved",
             isSuperAdmin: false,
             memberId: user.memberId || null,
+            permissions: user.permissions || null,
           },
         });
       }

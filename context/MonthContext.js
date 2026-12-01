@@ -1,6 +1,8 @@
 "use client";
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useMemo } from "react";
+import useSWR from "swr";
 import { getCurrentMonth } from "@/lib/utils";
+import { fetcher, swrConfig } from "@/lib/fetcher";
 
 const MonthContext = createContext();
 
@@ -9,37 +11,35 @@ const STORAGE_KEY = "bachelor_selected_month";
 export function MonthProvider({ children }) {
   const currentMonthStr = getCurrentMonth();
   const [selectedMonth, setSelectedMonthState] = useState(currentMonthStr);
-  const [historyList, setHistoryList] = useState([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && /^\d{4}-\d{2}$/.test(saved)) {
-        setSelectedMonthState(saved);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved && /^\d{4}-\d{2}$/.test(saved)) {
+          setSelectedMonthState(saved);
+        }
+      } catch (e) {
+        console.warn("Could not load saved month", e);
       }
-    } catch (e) {
-      console.warn("Could not load saved month", e);
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  async function fetchHistory() {
-    setLoadingHistory(true);
-    try {
-      const res = await fetch("/api/history");
-      const data = await res.json();
-      if (data.history && Array.isArray(data.history)) {
-        setHistoryList(data.history);
-      }
-    } catch (e) {
-      console.warn("History fetch warning:", e.message);
-    }
-    setLoadingHistory(false);
-  }
+  const {
+    data: historyData,
+    isLoading: loadingHistory,
+    mutate: mutateHistory,
+  } = useSWR("/api/history", fetcher, swrConfig);
 
-  useEffect(() => {
-    fetchHistory();
-  }, []);
+  const historyList = useMemo(
+    () => (Array.isArray(historyData?.history) ? historyData.history : []),
+    [historyData]
+  );
 
   function setSelectedMonth(monthStr) {
     if (!monthStr || !/^\d{4}-\d{2}$/.test(monthStr)) return;
@@ -81,7 +81,7 @@ export function MonthProvider({ children }) {
         currentMonth: currentMonthStr,
         historyList,
         loadingHistory,
-        refreshHistory: fetchHistory,
+        refreshHistory: () => mutateHistory(),
       }}
     >
       {children}
